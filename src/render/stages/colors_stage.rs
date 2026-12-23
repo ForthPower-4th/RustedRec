@@ -1,0 +1,261 @@
+use crate::database;
+use crate::geometry::{FINAL_HEIGHT, FINAL_WIDTH};
+use crate::image_util::Image1;
+use crate::image_util::{ColorRGB, ImageRGB};
+use crate::render::stages::structs::FinalFrames;
+
+pub struct ColorsStage {
+    pub(crate) finals: FinalFrames,
+}
+
+pub struct FinishedStage {
+    pub(crate) finals: FinalFrames,
+}
+
+impl ColorsStage {
+    pub fn render_colors(
+        self,
+        grime_active: bool,
+        grime_on_gradients: bool,
+        bkg_fix: bool,
+    ) -> FinishedStage {
+        let mut finals = self.finals;
+        {
+            let final_image = &mut finals.final_image;
+            let final_decal_image = &finals.final_decal_image;
+            let shadow = &finals.shadow_image;
+            let fog = &finals.fog_image;
+            let gradient_a = &finals.flattened_gradient_a;
+            let gradient_b = &finals.flattened_gradient_b;
+            let fog_dpts_l = &finals.fog_dpts_l;
+            let decal_colors = &mut finals.decal_colors;
+            let rain_bow_mask = &mut finals.rain_bow_mask;
+            let any_decals = finals.any_decals;
+
+            if bkg_fix && decal_colors.is_empty() {
+                decal_colors.push(ColorRGB::WHITE);
+            }
+            let rainbow_decal_color = if any_decals {
+                database::prop_database()
+                    .prop_colors()
+                    .first()
+                    .map(|prop| prop.color)
+                    .unwrap_or(ColorRGB::new(254, 1, 254))
+            } else {
+                ColorRGB::WHITE
+            };
+
+            for y in 0..FINAL_HEIGHT {
+                for x in 0..FINAL_WIDTH {
+                    let index = y * FINAL_WIDTH + x;
+                    let get_color = final_image.data[index];
+                    if get_color == ColorRGB::WHITE {
+                        continue;
+                    }
+                    if get_color.g > 7 && get_color.g < 11 {
+                        continue;
+                    }
+                    if get_color == ColorRGB::new(0, 11, 0) {
+                        final_image.data[index] = ColorRGB::new(10, 0, 0);
+                        continue;
+                    }
+                    let fg_dp = fog_dpts_l
+                        .iter()
+                        .position(|color| *color == fog.data[index])
+                        .map_or(0, |position| position + 1) as i32;
+                    let mut fog_fac = (255.0 - fog.data[index].r as f32) / 255.0;
+                    fog_fac = (fog_fac - 0.0275) * (1.0 / 0.9411);
+
+                    let mut rain_bow_fac = 0.0f32;
+                    if fog_fac <= 0.2 {
+                        for (dx, dy) in [
+                            (-2, 0),
+                            (0, -2),
+                            (2, 0),
+                            (0, 2),
+                            (-1, -1),
+                            (1, -1),
+                            (1, 1),
+                            (-1, 1),
+                        ] {
+                            let nx = (x as i32 + dx).clamp(0, 1339) as usize;
+                            let ny = (y as i32 + dy).clamp(0, 799) as usize;
+                            let mut other_fog_fac = (255.0
+                                - fog.data[ny * FINAL_WIDTH + nx].r
+                                    as f32)
+                                / 255.0;
+                            other_fog_fac = (other_fog_fac - 0.0275) * (1.0 / 0.9411);
+                            let diff = fog_fac - other_fog_fac;
+                            if diff.abs() > 0.0333 {
+                                rain_bow_fac += diff.clamp(0.0, 1.0) + 1.0;
+                            }
+                            if rain_bow_fac > 5.0 {
+                                break;
+                            }
+                        }
+                    }
+                    let rain_bow_fac = fog_fac <= 0.2 && rain_bow_fac > 5.0;
+                    let (pal_col, effect_color, dark) = palette_for(get_color);
+                    let mut red = (pal_col as i32 - 1) * 30 + fg_dp;
+                    if shadow.data[index] != ColorRGB::BLACK {
+                        red += 90;
+                    }
+                    let mut green_col = effect_color as i32;
+                    if grime_active {
+                        let should_add = (rain_bow_fac || !rain_bow_mask.get(x as i32, y as i32))
+                            && (grime_on_gradients || !matches!(green_col, 1..=3));
+                        if should_add {
+                            green_col += 4;
+                            if rain_bow_fac {
+                                rainbowify_pixel(final_image, rain_bow_mask, x, y);
+                            }
+                        }
+                    }
+                    let mut blue = 0u8;
+                    if effect_color > 0 {
+                        if effect_color == 3 {
+                            blue = get_color.r;
+                        } else if effect_color == 1 {
+                            blue = 255 - gradient_a.data[index];
+                        } else {
+                            blue = 255 - gradient_b.data[index];
+                        }
+                        if bkg_fix && blue == 255 {
+                            blue = 254;
+                        }
+                    } else if any_decals {
+                        let decal_color = final_decal_image.data[index];
+                        if decal_color != ColorRGB::WHITE {
+                            if decal_color == rainbow_decal_color {
+                                if grime_active
+                                    && (grime_on_gradients || !matches!(green_col, 1..=3))
+                                    && !does_green_mean_rainbow(green_col as u8)
+                                {
+                                    green_col += 4;
+                                }
+                            } else {
+                                let mut decal_index = decal_colors
+                                    .iter()
+                                    .position(|color| *color == decal_color)
+                                    .map_or(0, |position| position + 1);
+                                if decal_index == 0 && decal_colors.len() < 255 {
+                                    decal_colors.push(decal_color);
+                                    decal_index = decal_colors.len();
+                                }
+                                blue = (256 - decal_index).clamp(0, 255) as u8;
+                                green_col += 8;
+                            }
+                        }
+                    }
+                    final_image.data[index] = ColorRGB::new(
+                        red.clamp(0, 255) as u8,
+                        (green_col + dark as i32 * 16).clamp(0, 255) as u8,
+                        blue,
+                    );
+                }
+            }
+        }
+        FinishedStage { finals }
+    }
+}
+
+impl FinishedStage {
+    pub fn into_image(self) -> ImageRGB {
+        self.finals.final_image
+    }
+}
+
+fn does_green_mean_rainbow(green: u8) -> bool {
+    (green > 3 && green < 8) || (green > 11 && green < 16)
+}
+
+fn is_pixel_rainbowed(image: &ImageRGB, px: i32, py: i32) -> bool {
+    if px < 1 || py < 1 {
+        return false;
+    }
+    let x = (px - 1) as usize;
+    let y = (py - 1) as usize;
+    if x >= FINAL_WIDTH
+        || y >= FINAL_HEIGHT
+    {
+        return false;
+    }
+    let color = image.data[y * FINAL_WIDTH + x];
+    if color == ColorRGB::WHITE {
+        return false;
+    }
+    does_green_mean_rainbow(color.g)
+}
+
+fn rainbowify_pixel(image: &mut ImageRGB, mask: &mut Image1, x: usize, y: usize) {
+    let q = x as i32 + 1;
+    let c = y as i32 + 1;
+    if q < 2 || c < 2 {
+        return;
+    }
+    if !is_pixel_rainbowed(image, q - 1, c) {
+        let index =
+            (c as usize - 1) * FINAL_WIDTH + (q as usize - 2);
+        image.data[index].g = image.data[index].g.saturating_add(4);
+    }
+    if !is_pixel_rainbowed(image, q, c - 1) {
+        let index =
+            (c as usize - 2) * FINAL_WIDTH + (q as usize - 1);
+        image.data[index].g = image.data[index].g.saturating_add(4);
+    }
+    mask.set(q, c - 1, false);
+    mask.set(q - 1, c, false);
+}
+
+fn palette_for(color: ColorRGB) -> (u8, u8, u8) {
+    let mut pal = 2u8;
+    let mut effect = 0u8;
+    let mut dark = 0u8;
+    match (color.r, color.g, color.b) {
+        (255, 0, 0) => pal = 1,
+        (0, 255, 0) => pal = 2,
+        (0, 0, 255) => pal = 3,
+        (255, 0, 255) => {
+            pal = 2;
+            effect = 1;
+        }
+        (0, 255, 255) => {
+            pal = 2;
+            effect = 2;
+        }
+        (255, 150, 255) => {
+            pal = 3;
+            effect = 1;
+        }
+        (150, 255, 255) => {
+            pal = 3;
+            effect = 2;
+        }
+        (150, 0, 0) => {
+            pal = 1;
+            dark = 1;
+        }
+        (0, 150, 0) => {
+            pal = 2;
+            dark = 1;
+        }
+        (0, 0, 150) => {
+            pal = 3;
+            dark = 1;
+        }
+        (150, 0, 150) => {
+            pal = 1;
+            effect = 1;
+        }
+        (0, 150, 150) => {
+            pal = 1;
+            effect = 2;
+        }
+        _ => {}
+    }
+    if color.g == 255 && color.b == 150 {
+        pal = 1;
+        effect = 3;
+    }
+    (pal, effect, dark)
+}
