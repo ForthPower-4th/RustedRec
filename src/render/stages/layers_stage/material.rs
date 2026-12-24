@@ -174,7 +174,16 @@ pub(super) fn draw_group(
             return Ok(());
         }
         RenderType::CustomUnified | RenderType::CustomAutofit | RenderType::CustomPattern => {
-            if custom_material::draw_unified(frames, level, layer, items, info, rng)? {
+            if custom_material::draw_unified(
+                frames,
+                front,
+                level,
+                layer,
+                items,
+                info,
+                camera_tile_pos,
+                rng,
+            )? {
                 return Ok(());
             }
         }
@@ -251,6 +260,13 @@ pub(super) fn draw_group(
                 draw(target, None, level, *item, depth, material_fixes)?;
             }
         }
+    }
+
+    // C# `drawATileMaterial` runs the material's normal tile-set pass and then
+    // its per-material special branches. Stained Glass is the one unified
+    // material with such a branch.
+    if info.name.eq_ignore_ascii_case("Stained Glass") {
+        tile_set::draw_stained_glass(frames, front, level, layer, items, rng)?;
     }
     Ok(())
 }

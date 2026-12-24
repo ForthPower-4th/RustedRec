@@ -17,6 +17,27 @@ mod angle{
         new_pnt / new_pnt.length()
     }
 
+    /// C# `giveDirFor90degrToLineLB`.
+    pub fn give_dir_for_90_degr_to_line_lb(pnt1: Vec2, pnt2: Vec2) -> Vec2 {
+        let ydiff = pnt1.y - pnt2.y;
+        let xdiff = pnt1.x - pnt2.x;
+        if ydiff == 0.0 {
+            return Vec2::new(0.0, 1.0);
+        }
+        if xdiff == 0.0 {
+            return Vec2::new(1.0, 0.0);
+        }
+        let new_pnt = Vec2::new(1.0, -1.0 / (ydiff / xdiff));
+        new_pnt / new_pnt.length()
+    }
+
+    /// C# `degToVecFac2`: like `degToVec`, with independent horizontal/vertical scale.
+    pub fn deg_to_vec_fac2(deg: f32, fac_h: f32, fac_v: f32) -> Vec2 {
+        let deg = -(deg + 90.0);
+        let rad = (deg / 360.0) * PI * 2.0;
+        Vec2::new(-rad.cos() * fac_h, rad.sin() * fac_v)
+    }
+
     /// C# `lookAtPoint`, returning an angle in degrees.
     pub fn look_at_point(pos: Vec2, look_at: Vec2) -> f32 {
         let y_diff = look_at.y - pos.y;
@@ -66,7 +87,8 @@ mod camera{
     }
 }
 mod point{
-    use super::angle::give_dir_for_90_degr_to_line;
+    use std::f32::consts::PI;
+    use super::angle::{give_dir_for_90_degr_to_line, look_at_point};
     use super::scalar::lerp_f32;
     use super::vector::Vec2;
 
@@ -109,6 +131,37 @@ mod point{
         (a.0 - b.0).hypot(a.1 - b.1)
     }
 
+    /// C# `rotatePnt`: rotate a point about the origin by `ang` degrees.
+    pub fn rotate_pnt(pnt: Vec2, ang: f32) -> Vec2 {
+        let ang = (ang + look_at_point(Vec2::ZERO, pnt) - 90.0) * PI / 180.0;
+        let dist = (pnt.x * pnt.x + pnt.y * pnt.y).sqrt();
+        Vec2::new(ang.cos() * dist, ang.sin() * dist)
+    }
+
+    /// C# `rotatePntFromOrigo`.
+    pub fn rotate_pnt_from_origo(pnt: Vec2, org: Vec2, rotat: f32) -> Vec2 {
+        let real_dir = look_at_point(org, pnt);
+        let diagonal = pnt.distance(org);
+        let new_dir = real_dir - rotat;
+        org + Vec2::from_clockwise_degrees(new_dir) * diagonal
+    }
+
+    /// C# `rotateRectAroundPoint`; the rectangle is given as floating-point bounds.
+    pub fn rotate_rect_around_point(
+        l: f32,
+        t: f32,
+        r: f32,
+        b: f32,
+        pt: Vec2,
+        ang: f32,
+    ) -> [Vec2; 4] {
+        let tl = rotate_pnt(Vec2::new(l, t), ang);
+        let tr = rotate_pnt(Vec2::new(r, t), ang);
+        let br = rotate_pnt(Vec2::new(r, b), ang);
+        let bl = rotate_pnt(Vec2::new(l, b), ang);
+        [pt + tl, pt + tr, pt + br, pt + bl]
+    }
+
 }
 mod quad{
     use super::angle::give_dir_for_90_degr_to_line;
@@ -130,6 +183,16 @@ mod quad{
         let top = mid + tlr;
         let bottom = mid - tlr;
         let side = give_dir_for_90_degr_to_line(-dir, dir) * ((r - l) * 0.5);
+        [top + side, top - side, bottom - side, bottom + side]
+    }
+
+    /// C# `rotateToQuadLB`, which uses the LB perpendicular helper.
+    pub fn rotate_to_quad_lb(l: f32, t: f32, r: f32, b: f32, dir: Vec2) -> [Vec2; 4] {
+        let mid = Vec2::new((l + r) * 0.5, (t + b) * 0.5);
+        let tlr = dir * ((b - t) * 0.5);
+        let top = mid + tlr;
+        let bottom = mid - tlr;
+        let side = super::angle::give_dir_for_90_degr_to_line_lb(-dir, dir) * ((r - l) * 0.5);
         [top + side, top - side, bottom - side, bottom + side]
     }
 
@@ -199,7 +262,53 @@ mod quad{
     pub fn shift_quad(quad: [Vec2; 4], by: Vec2) -> [Vec2; 4] {
         quad.map(|point| point + by)
     }
+
+    /// C# `flipQuadH`.
+    pub fn flip_quad_h(quad: [Vec2; 4]) -> [Vec2; 4] {
+        [quad[1], quad[0], quad[3], quad[2]]
+    }
+
+    /// C# `flipQuadV`.
+    pub fn flip_quad_v(quad: [Vec2; 4]) -> [Vec2; 4] {
+        [quad[2], quad[3], quad[0], quad[1]]
+    }
 }
+mod slope {
+    use super::rect::LRect;
+    use super::vector::Vec2;
+
+    /// The triangular area erased from slope-shaped material sprites.
+    pub fn slope_triangle(geo: i32, dest: LRect) -> Option<(Vec2, Vec2, Vec2)> {
+        let left = dest.l as f32;
+        let top = dest.t as f32;
+        let right = dest.r as f32;
+        let bottom = dest.b as f32;
+        match geo {
+            2 => Some((
+                Vec2::new(right, bottom),
+                Vec2::new(left, top),
+                Vec2::new(right, top),
+            )),
+            3 => Some((
+                Vec2::new(left, bottom),
+                Vec2::new(right, top),
+                Vec2::new(left, top),
+            )),
+            4 => Some((
+                Vec2::new(right, top),
+                Vec2::new(left, bottom),
+                Vec2::new(right, bottom),
+            )),
+            5 => Some((
+                Vec2::new(left, top),
+                Vec2::new(right, bottom),
+                Vec2::new(left, bottom),
+            )),
+            _ => None,
+        }
+    }
+}
+
 mod rect{
     use super::quad::rotate_to_quad;
     use super::vector::Vec2;
@@ -306,6 +415,15 @@ mod rect{
                 t: self.t + y,
                 r: self.r + x,
                 b: self.b + y,
+            }
+        }
+
+        pub fn shifted_x(self, dx: i32) -> Self {
+            Self {
+                l: self.l + dx,
+                t: self.t,
+                r: self.r + dx,
+                b: self.b,
             }
         }
 
@@ -620,18 +738,75 @@ mod tests{
         assert_eq!(vec_to_rad(Vec2::new(-1.0, 0.0)), -std::f32::consts::PI);
     }
 
+    #[test]
+    fn effect_geometry_helpers_match_reference_conventions() {
+        let quad = [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(10.0, 0.0),
+            Vec2::new(10.0, 10.0),
+            Vec2::new(0.0, 10.0),
+        ];
+        assert_eq!(flip_quad_h(quad), [quad[1], quad[0], quad[3], quad[2]]);
+        assert_eq!(flip_quad_v(quad), [quad[2], quad[3], quad[0], quad[1]]);
+
+        let up = deg_to_vec_fac2(0.0, 1.0, 1.0);
+        assert!(up.x.abs() < 1e-6);
+        assert!((up.y + 1.0).abs() < 1e-6);
+
+        let clockwise = rotate_pnt(Vec2::new(1.0, 0.0), 90.0);
+        assert!(clockwise.x.abs() < 1e-6);
+        assert!((clockwise.y - 1.0).abs() < 1e-6);
+
+        let ccw = rotate_pnt_from_origo(Vec2::new(1.0, 0.0), Vec2::ZERO, 90.0);
+        assert!(ccw.x.abs() < 1e-6);
+        assert!((ccw.y + 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn slope_triangle_and_rect_shift_match_geometry() {
+        let rect = LRect {
+            l: 10,
+            t: 20,
+            r: 30,
+            b: 40,
+        };
+        assert_eq!(
+            rect.shifted_x(7),
+            LRect {
+                l: 17,
+                t: 20,
+                r: 37,
+                b: 40
+            }
+        );
+        assert_eq!(slope_triangle(1, rect), None);
+        assert_eq!(
+            slope_triangle(2, rect),
+            Some((
+                Vec2::new(30.0, 40.0),
+                Vec2::new(10.0, 20.0),
+                Vec2::new(30.0, 20.0)
+            ))
+        );
+    }
+
 }
 
-pub use angle::{give_dir_for_90_degr_to_line, look_at_point, vec_to_rad};
+pub use angle::{
+    deg_to_vec_fac2, give_dir_for_90_degr_to_line, give_dir_for_90_degr_to_line_lb, look_at_point,
+    vec_to_rad,
+};
 pub use camera::{FINAL_HEIGHT, FINAL_WIDTH, depth_pnt, depth_rect};
 pub use point::{
     bezier, correct_perp, distance_f64, distance_f64_pair, lerp_vector, move_to_point,
+    rotate_pnt, rotate_pnt_from_origo, rotate_rect_around_point,
 };
 pub use quad::{
-    quad_around, quad_around_fix, quad_center, rotate_to_quad, rotate_to_quad_by_dir,
-    rotate_to_quad_fix, shift_quad,
+    flip_quad_h, flip_quad_v, quad_around, quad_around_fix, quad_center, rotate_to_quad,
+    rotate_to_quad_by_dir, rotate_to_quad_fix, rotate_to_quad_lb, shift_quad,
 };
 pub use rect::LRect;
+pub use slope::slope_triangle;
 pub use scalar::{
     lerp_f32, lerp_f64, lingo_integer, map_range, max_abs, sign, sphere_depth, steps,
 };

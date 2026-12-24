@@ -1,4 +1,5 @@
 use crate::database;
+use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
 use crate::database::lightmap::Lightmap;
 use crate::database::prop::PropTypeInfo;
 use crate::database::prop::{Prop, PropRenderTime};
@@ -261,7 +262,7 @@ pub struct Effect {
     pub seed: usize,
     pub require_in_bounds: Option<bool>,
     pub matrix: EffectMatrix,
-    pub custom_values: Box<[CustomValue]>, // haven't realized anything about sky root option
+    pub custom_values: Box<[CustomValue]>,
 }
 impl Effect {
     pub fn new(width: usize, height: usize, init: &'static EffectInit) -> Self {
@@ -297,12 +298,9 @@ impl Effect {
             layer: init.layer_settings.as_ref().map(|a| a.default),
             plant_color: init.default_plant_color,
             affect_gradient_and_decals: init.decal_affect_default,
-            //here rained use func SkyrootsFixConfig to load drizzle configurations file, but I haven't realized it just yet
-            require_in_bounds: if init.supports_in_bounds {
-                Some(false)
-            } else {
-                None
-            },
+            require_in_bounds: init
+                .supports_in_bounds
+                .then_some(DRIZZLE_CONFIG.sky_roots_fix),
             is_3d: false,
             seed: rng().random_range(0..=500),
             custom_values,
@@ -840,13 +838,13 @@ pub fn load_level_from_lingo(
             match option_name.as_str() {
                 "Layers" => {
                     effect.layer = Some(
-                        EffectLayerMode::from_index(option_index)
+                        EffectLayerMode::try_from(u8::try_from(option_index)?)
                             .context(format!("line 3 (effect {idx}): invalid `Layers` option"))?,
                     );
                 }
                 "Color" => {
                     effect.plant_color = Some(
-                        PlantColor::from_index(option_index)
+                        PlantColor::try_from(u8::try_from(option_index)?)
                             .context(format!("line 3 (effect {idx}): invalid `Color` option"))?,
                     );
                 }

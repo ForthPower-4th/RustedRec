@@ -89,6 +89,7 @@ fn draw_tile_at_inner(
         layer,
         camera_tile_pos,
         rng,
+        0,
     )
 }
 

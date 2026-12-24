@@ -1,5 +1,6 @@
 //! Ceramic material render types.
 
+use crate::database::effects_database::EffectLayerMode;
 use crate::database::loader;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{CustomValue, GeoType, Level};
@@ -47,14 +48,14 @@ fn open(
 }
 
 fn layer_range(effect: &crate::level::Effect) -> (usize, usize) {
-    match effect.custom_values.get(1) {
-        Some(CustomValue::Choice(1)) => (1, 1),
-        Some(CustomValue::Choice(2)) => (2, 2),
-        Some(CustomValue::Choice(3)) => (3, 3),
-        Some(CustomValue::Choice(4)) => (1, 2),
-        Some(CustomValue::Choice(5)) => (2, 3),
-        _ => (1, 3),
-    }
+    // C# reads the `Layers` option from `options[3]`. The Rust effect parser
+    // extracts `Layers` into `Effect.layer` (not into `custom_values`), so the
+    // 1-based layer range must be derived from that typed field.
+    let mode = effect
+        .layer
+        .unwrap_or(EffectLayerMode::All);
+    let indices = mode.layer_indices();
+    (indices[0] + 1, indices[indices.len() - 1] + 1)
 }
 
 fn ceramic_effects(level: &Level, layer: usize, ax: usize, ay: usize) -> (f32, bool) {

@@ -1,13 +1,13 @@
 use crate::render::stages::start_stage::StartStage;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::fs;
 use std::ops::Deref;
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
+use crate::database::loader;
 use crate::database::prop_database::PropInit;
-use crate::database::{get_data_path, loader};
 use crate::image_util::ImageRGB;
 use crate::level::{Level, load_level_from_lingo};
 use crate::render::rng::Rng;
@@ -71,7 +71,6 @@ enum AssetKey {
 pub(crate) struct LevelOnRender<'a> {
     pub(crate) level: &'a Level,
     camera_index: usize,
-    config: HashMap<String, bool>,
     /// Strong references to assets preloaded for the level stages.
     pub(crate) assets: Vec<Arc<ImageRGB>>,
     /// Strong references to prop assets loaded on demand during rendering.
@@ -88,32 +87,16 @@ impl Deref for LevelOnRender<'_> {
 
 impl<'a> LevelOnRender<'a> {
     pub(crate) fn config_bool(&self, key: &str) -> bool {
-        self.config.get(key).copied().unwrap_or(false)
+        DRIZZLE_CONFIG.bool_value(key).unwrap_or(false)
     }
 
     pub fn new(level: &'a Level, camera_index: usize) -> Result<Self> {
-        let path = get_data_path().join("editorConfig.txt");
-        let text = fs::read_to_string(&path)
-            .context("cannot initialize rendering: data/editorConfig.txt missed")?;
-        let config: HashMap<String, bool> = text
-            .lines()
-            .filter_map(|line| {
-                let (name, value) = line.split_once(" : ")?;
-                Some((name.to_owned(), value == "TRUE"))
-            })
-            .collect();
-
         let mut this = Self {
             level,
             camera_index,
-            config,
             assets: Vec::new(),
             loaded_assets: RefCell::new(HashMap::new()),
             skip_effects: false,
-            // grime_active: *values.get("Grime").context("cannot initialize rendering: editorConfig.txt missed 'Grime' property")?,
-            // grime_on_gradients: *values.get("Grime on gradients").context("cannot initialize rendering: editorConfig.txt missed 'Grime on gradients' property")?,
-            // material_fix: *values.get("Material fixes").context("cannot initialize rendering: editorConfig.txt missed 'Material fixes' property")?,
-            // is_invisible_as_solid: *values.get("Invisible material fix").context("cannot initialize rendering: editorConfig.txt missed 'Invisible material fix' property")?,
         };
         this.preload_assets();
         Ok(this)
@@ -174,31 +157,20 @@ impl<'a> LevelOnRender<'a> {
     }
 
     pub fn do_render(&mut self) -> Result<ImageRGB> {
-        let is_trash_and_pipes_solid = *self
-            .config
-            .get("Trash and Small pipes non solid")
+        let configs = &*DRIZZLE_CONFIG;
+        let is_trash_and_pipes_solid = configs
+            .bool_value("Trash and Small pipes non solid")
             .context("cannot initialize rendering: editorConfig.txt missed 'Trash and Small pipes non solid' property")?;
-        let is_invisible_solid = *self
-            .config
-            .get("Invisible material fix")
+        let is_invisible_solid = configs
+            .bool_value("Invisible material fix")
             .context("cannot initialize rendering: editorConfig.txt missed 'Invisible material fix' property")?;
-        let grime_active = self.config.get("Grime").copied().unwrap_or(false);
-        let grime_on_gradients = self
-            .config
-            .get("Grime on gradients")
-            .copied()
+        let grime_active = configs.bool_value("Grime").unwrap_or(false);
+        let grime_on_gradients = configs.bool_value("Grime on gradients").unwrap_or(false);
+        let bkg_fix = configs
+            .bool_value("Gradients with BackgroundScenes fix")
             .unwrap_or(false);
-        let bkg_fix = self
-            .config
-            .get("Gradients with BackgroundScenes fix")
-            .copied()
-            .unwrap_or(false);
-        let material_fixes = self.config.get("Material fixes").copied().unwrap_or(false);
-        let not_trash_prop_fix = self
-            .config
-            .get("notTrashProp fix")
-            .copied()
-            .unwrap_or(false);
+        let material_fixes = configs.bool_value("Material fixes").unwrap_or(false);
+        let not_trash_prop_fix = configs.bool_value("notTrashProp fix").unwrap_or(false);
         let mut rng = Rng::new();
         rng.set_seed(self.level.tile_seed as u32);
 

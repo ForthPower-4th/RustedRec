@@ -3,6 +3,7 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, anyhow, bail};
 use log::{info, warn};
+use num_enum::TryFromPrimitive;
 use serde::Deserialize;
 
 use crate::database::get_data_path;
@@ -26,7 +27,7 @@ pub enum EffectKind {
 }
 
 #[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, TryFromPrimitive)]
 pub enum EffectLayerMode {
     All = 0,
     First,
@@ -45,18 +46,6 @@ impl EffectLayerMode {
         Self::FirstAndSecond,
         Self::SecondAndThird,
     ];
-
-    pub fn from_index(index: usize) -> Option<Self> {
-        Some(match index {
-            0 => Self::All,
-            1 => Self::First,
-            2 => Self::Second,
-            3 => Self::Third,
-            4 => Self::FirstAndSecond,
-            5 => Self::SecondAndThird,
-            _ => return None,
-        })
-    }
 
     fn from_name(name: &str) -> Option<Self> {
         Some(match name {
@@ -148,24 +137,15 @@ impl LayerSettings {
 }
 
 #[repr(u8)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, TryFromPrimitive, num_enum::Default)]
 pub(crate) enum PlantColor {
     Color1,
-    #[default]
+    #[num_enum(default)]
     Color2,
     Dead,
 }
 
 impl PlantColor {
-    pub fn from_index(index: usize) -> Option<Self> {
-        Some(match index {
-            0 => Self::Color1,
-            1 => Self::Color2,
-            2 => Self::Dead,
-            _ => return None,
-        })
-    }
-
     pub fn rgb(self) -> ColorRGB {
         match self {
             Self::Color1 => ColorRGB::new(255, 0, 255),
@@ -643,8 +623,23 @@ mod tests {
     fn builtin_effects_are_registered() {
         let database = EffectsDatabase::init_effects().unwrap();
 
-        assert_eq!(database.dictionary.len(), 120);
-        assert_eq!(database.effects.len(), 120);
+        assert_eq!(database.dictionary.len(), 127);
+        assert_eq!(database.effects.len(), 127);
+
+        for name in [
+            "LSlime",
+            "Wire Bunches",
+            "Orblings",
+            "Mama Orblings",
+            "Box Grubs",
+            "Smoke Weeds",
+            "Mushroom Colonies",
+        ] {
+            assert!(
+                database.get_effect_with_name(name).is_some(),
+                "missing effect {name}"
+            );
+        }
 
         let slime = database.get_effect_with_name("Slime").unwrap();
         assert!(matches!(

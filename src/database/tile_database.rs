@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::database::get_data_path;
 use crate::database::parse_name_color_pair;
+use crate::database::drizzle_configs_loader::{DRIZZLE_CONFIG, DrizzleConfig};
 use crate::image_util::ColorRGB;
 use crate::lingo::{LingoNode, parse_lingo};
 use crate::geometry::UVec2;
@@ -196,46 +197,9 @@ pub(crate) struct TileDatabase {
     dictionary: HashMap<String, TileIndex>,
 }
 
-/// TODO: move this to `Render/DrizzleConfiguration` once that module exists.
-#[derive(Debug, Default, Clone, Copy)]
-pub(crate) struct DrizzleConfiguration {
-    pub voxel_struct_random_displace_for_tiles_as_props: bool,
-}
-fn load_drizzle_configuration() -> Result<DrizzleConfiguration> {
-    let path = get_data_path().join("editorConfig.txt");
-    let mut config = DrizzleConfiguration::default();
-
-    let file = match File::open(&path) {
-        Ok(file) => file,
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
-            warn!(
-                "{} not found; using default Drizzle configuration",
-                path.display()
-            );
-            return Ok(config);
-        }
-        Err(err) => {
-            return Err(err).with_context(|| format!("failed to open {}", path.display()));
-        }
-    };
-
-    for line in BufReader::new(file).lines() {
-        let line = line?;
-        let Some((key, value)) = line.split_once(" : ") else {
-            continue;
-        };
-        if key.eq_ignore_ascii_case("voxelStructRandomDisplace for tiles as props") {
-            config.voxel_struct_random_displace_for_tiles_as_props =
-                value.trim().eq_ignore_ascii_case("TRUE");
-        }
-    }
-
-    Ok(config)
-}
-
 impl TileDatabase {
     pub fn init_tiles() -> Result<Self> {
-        let drizzle_config = load_drizzle_configuration()?;
+        let drizzle_config = &*DRIZZLE_CONFIG;
         let mut database = Self {
             categories: Vec::new(),
             dictionary: HashMap::new(),
@@ -275,7 +239,7 @@ impl TileDatabase {
         &mut self,
         line: &str,
         line_number: i32,
-        drizzle_config: &DrizzleConfiguration,
+        drizzle_config: &DrizzleConfig,
     ) -> Result<()> {
         if line.is_empty() {
             return Ok(());
@@ -348,7 +312,7 @@ impl TileDatabase {
 fn init_tile_db(
     category_index: usize,
     attr: LingoNode,                       // parsed from lingo node directly
-    drizzle_config: &DrizzleConfiguration, // needed for the setting that controls if certain tiles can be loaded as props
+    drizzle_config: &DrizzleConfig, // needed for the setting that controls if certain tiles can be loaded as props
 ) -> Result<Tile> {
     let mut attrs: Vec<(String, LingoNode)> = attr.try_into()?;
 

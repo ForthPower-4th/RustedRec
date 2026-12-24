@@ -6,7 +6,7 @@ use log::{info, warn};
 use crate::database::get_data_path;
 use crate::image_util::ColorRGB;
 use crate::lingo::{LingoNode, parse_lingo};
-use crate::geometry::UVec2;
+use crate::geometry::{IVec2, UVec2};
 use crate::util::DictExt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -69,7 +69,36 @@ pub(crate) struct MaterialTexture {
     pub tags: Box<[String]>,
 }
 
+/// One tile placement inside a `#pattern` material.
+///
+/// C# `LRenderPatternMaterial` stores each pattern entry as
+/// `[tileName, pointOffset, corners?]`; the offset anchors the tile inside the
+/// repeating tile-size block.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PatternEntry {
+    pub tile: String,
+    pub offset: IVec2,
+}
+
+/// One weighted alternative of a custom pattern.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct PatternVariant {
+    pub entries: Box<[PatternEntry]>,
+    pub weight: f32,
+}
+
+/// The `#pattern` property list of a `CustomPattern` material.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct MaterialPattern {
+    /// Repetition period (`#pattern.#sz`), defaulting to 1x1.
+    pub size: UVec2,
+    pub patterns: Box<[PatternVariant]>,
+    /// Fallback tiles (`#pattern.#tiles`) used for solid cells not covered by
+    /// any pattern entry.
+    pub tiles: Box<[String]>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct MaterialInfo {
     /// 1-based, 0 is the sentinel value representing null material
     pub id: usize,
@@ -80,6 +109,7 @@ pub(crate) struct MaterialInfo {
     pub slope: Option<MaterialTexture>,
     pub floor: Option<MaterialTexture>,
     pub texture: Option<MaterialTexture>,
+    pub pattern: Option<MaterialPattern>,
     category_index: usize,
 }
 
@@ -203,6 +233,7 @@ impl MaterialDatabase {
                     None,
                     None,
                     None,
+                    None,
                 );
             }
         }
@@ -228,6 +259,7 @@ impl MaterialDatabase {
         slope: Option<MaterialTexture>,
         floor: Option<MaterialTexture>,
         texture: Option<MaterialTexture>,
+        pattern: Option<MaterialPattern>,
     ) -> usize {
         let id = self.materials.len() + 1;
         let category_index = self
@@ -245,6 +277,7 @@ impl MaterialDatabase {
             slope,
             floor,
             texture,
+            pattern,
             category_index,
         });
         self.categories[category_index].materials.push(id);
@@ -273,6 +306,7 @@ impl MaterialDatabase {
                         material.slope,
                         material.floor,
                         material.texture,
+                        material.pattern,
                     );
                 }
                 Err(err) => warn!(
@@ -370,6 +404,7 @@ struct CustomMaterial {
     slope: Option<MaterialTexture>,
     floor: Option<MaterialTexture>,
     texture: Option<MaterialTexture>,
+    pattern: Option<MaterialPattern>,
 }
 
 fn parse_custom_material(line: &str) -> Result<CustomMaterial> {
@@ -394,6 +429,7 @@ fn parse_custom_material(line: &str) -> Result<CustomMaterial> {
     let slope = attrs.take("slope").map(parse_texture).transpose()?;
     let floor = attrs.take("floor").map(parse_texture).transpose()?;
     let texture = attrs.take("texture").map(parse_texture).transpose()?;
+    let pattern = attrs.take("pattern").map(parse_pattern).transpose()?;
 
     Ok(CustomMaterial {
         name,
@@ -403,7 +439,72 @@ fn parse_custom_material(line: &str) -> Result<CustomMaterial> {
         slope,
         floor,
         texture,
+        pattern,
     })
+}
+
+/// C# custom pattern materials use:
+///
+/// `#pattern: [#sz: point(w, h), #tiles: ["fallback", ...], #patterns: [[[[tile, point(x, y)], ...], weight], ...]]`
+fn parse_pattern(node: LingoNode) -> Result<MaterialPattern> {
+    let mut attrs: Vec<(String, LingoNode)> = node.try_into()?;
+    let size = attrs
+        .take("sz")
+        .map(UVec2::try_from)
+        .transpose()?
+        .unwrap_or(UVec2::new(1, 1));
+    let tiles = attrs
+        .take("tiles")
+        .map(Vec::<String>::try_from)
+        .transpose()?
+        .unwrap_or_default()
+        .into_boxed_slice();
+    let patterns = attrs
+        .take("patterns")
+        .map(parse_pattern_variants)
+        .transpose()?
+        .unwrap_or_default();
+
+    Ok(MaterialPattern {
+        size,
+        patterns,
+        tiles,
+    })
+}
+
+fn parse_pattern_variants(node: LingoNode) -> Result<Box<[PatternVariant]>> {
+    let variants: Vec<LingoNode> = node.try_into()?;
+    let mut parsed = Vec::with_capacity(variants.len());
+    for variant in variants {
+        let parts: Vec<LingoNode> = variant.try_into()?;
+        let mut parts = parts.into_iter();
+        let entries = parts
+            .next()
+            .context("pattern variant is missing its entry list")?;
+        let entries = parse_pattern_entries(entries)?;
+        let weight = parts.next().map(f32::try_from).transpose()?.unwrap_or(1.0);
+        parsed.push(PatternVariant { entries, weight });
+    }
+    Ok(parsed.into_boxed_slice())
+}
+
+fn parse_pattern_entries(node: LingoNode) -> Result<Box<[PatternEntry]>> {
+    let entries: Vec<LingoNode> = node.try_into()?;
+    let mut parsed = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let parts: Vec<LingoNode> = entry.try_into()?;
+        let mut parts = parts.into_iter();
+        let tile = parts
+            .next()
+            .context("pattern entry is missing its tile name")?;
+        let tile = String::try_from(tile)?;
+        let offset = parts
+            .next()
+            .context("pattern entry is missing its tile offset")?;
+        let offset = IVec2::try_from(offset)?;
+        parsed.push(PatternEntry { tile, offset });
+    }
+    Ok(parsed.into_boxed_slice())
 }
 
 fn parse_texture(node: LingoNode) -> Result<MaterialTexture> {
@@ -529,6 +630,30 @@ mod tests {
 
         // C# `new Color(int, ...)` casts to byte: 265 -> 9.
         assert_eq!(db.get(53).unwrap().color, ColorRGB::new(9, 145, 130));
+    }
+
+    #[test]
+    fn custom_pattern_materials_parse_their_pattern_definition() {
+        let mut db = MaterialDatabase::with_builtins();
+        db.register_custom_materials(
+            "-Pattern Materials\n\
+             [#nm:\"PatternMat\", #color:color(10, 20, 30), #pattern:[#sz:point(2, 1), #patterns:[[[ [\"TileA\", point(0, 0)] ], 3]], #tiles:[\"Fallback\"]]]\n",
+        );
+
+        let material = db.get_by_name("PatternMat").expect("pattern material");
+        assert_eq!(material.render_type, RenderType::CustomPattern);
+        let pattern = material.pattern.as_ref().expect("pattern data");
+        assert_eq!(pattern.size, UVec2::new(2, 1));
+        assert_eq!(pattern.tiles.as_ref(), ["Fallback"]);
+        assert_eq!(pattern.patterns.len(), 1);
+        assert_eq!(pattern.patterns[0].weight, 3.0);
+        assert_eq!(
+            pattern.patterns[0].entries.as_ref(),
+            [PatternEntry {
+                tile: "TileA".to_owned(),
+                offset: IVec2::new(0, 0),
+            }]
+        );
     }
 
     #[test]

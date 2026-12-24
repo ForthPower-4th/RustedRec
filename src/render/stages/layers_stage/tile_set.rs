@@ -3,9 +3,11 @@ use anyhow::{Context, Result};
 use crate::database;
 use crate::database::loader;
 use crate::database::tile_database::Tile;
+use crate::geometry::{IVec2, TILE_SIZE, Vec2};
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
-use crate::level::{GeoType, Level};
-use crate::geometry::{IVec2, TILE_SIZE};
+use crate::level::{CustomValue, GeoType, Level};
+use crate::render::rng::Rng;
+use crate::render::stages::structs::LayerFrames;
 
 use super::{DrawItem, draw_tile_layer, material_open};
 
@@ -294,4 +296,198 @@ pub(super) fn draw(
         }
     }
     Ok(())
+}
+
+/// The `Stained Glass` material has a dedicated rendering branch in C#
+/// `drawATileMaterial` (after the normal tile-set pass). It draws an
+/// `SG{var}Socket` at the base depth, then an `SG{var}{color1}{color2}` glass
+/// body and an `SG{var}Grad` gradient at the next depth. Slopes and platforms
+/// get a white shape mask on both depths, and platforms use an `SGFL` tile.
+///
+/// `Stained Glass Properties` is read directly from the effect list: its
+/// matrix selects the variation/colors, while a zero matrix cell leaves the
+/// defaults `SG1`, `A`, `B`.
+pub(super) fn draw_stained_glass(
+    frames: &mut LayerFrames,
+    front: &mut ImageRGB,
+    level: &Level,
+    layer: usize,
+    items: &[DrawItem],
+    rng: &mut Rng,
+) -> Result<()> {
+    let tile_size = TILE_SIZE as i32;
+    let dp = layer * 10;
+
+    for item in items {
+        let cell = level.get_level_cell(layer, item.ax, item.ay);
+        let geo = cell.geo;
+        if geo == GeoType::Air {
+            continue;
+        }
+        let dest = LRect {
+            l: item.q as i32 * tile_size,
+            t: item.c as i32 * tile_size,
+            r: (item.q as i32 + 1) * tile_size,
+            b: (item.c as i32 + 1) * tile_size,
+        };
+        let (variation, color1, color2) =
+            stained_glass_options(level, item.ax, item.ay);
+
+        // Platform base: C# `drawATileTile(..., #nm:"SGFL", #repeatL:[10], ...)`.
+        if geo == GeoType::Platform && loader().has_member("SGFL") {
+            let image = loader().load_member("SGFL");
+            let source = LRect {
+                l: 0,
+                t: 1,
+                r: tile_size,
+                b: tile_size + 1,
+            };
+            // `drawATileTile` consumes `random(tl.rnd)` even when rnd is 1.
+            let _ = rng.random(1);
+            front.paint(image.as_ref(), source, dest, None);
+            for slice in 0..10 {
+                frames.paint_layer(dp + slice, image.as_ref(), source, dest, None);
+            }
+        }
+
+        if !(matches!(
+            geo,
+            GeoType::Solid
+                | GeoType::SlopeRightUp
+                | GeoType::SlopeLeftUp
+                | GeoType::SlopeRightDown
+                | GeoType::SlopeLeftDown
+                | GeoType::Platform
+        )) {
+            continue;
+        }
+
+        let socket_name = format!("SG{variation}Socket");
+        let body_name = format!("SG{variation}{color1}{color2}");
+        let gradient_name = format!("SG{variation}Grad");
+        let source = LRect {
+            l: 0,
+            t: 0,
+            r: tile_size,
+            b: tile_size,
+        };
+
+        if loader().has_member(&socket_name) {
+            let socket = loader().load_member(&socket_name);
+            let green = Some(ColorRGB::new(0, 255, 0));
+            frames.paint_layer(dp, socket.as_ref(), source, dest, green);
+            frames.paint_layer(dp + 1, socket.as_ref(), source, dest, green);
+        }
+        if loader().has_member(&body_name) {
+            let body = loader().load_member(&body_name);
+            frames.paint_layer(dp + 1, body.as_ref(), source, dest, None);
+        }
+        if loader().has_member(&gradient_name) {
+            let gradient = loader().load_member(&gradient_name);
+            frames.paint_gradient_rect(true, dp + 1, gradient.as_ref(), source, dest);
+            frames.paint_gradient_rect(false, dp + 1, gradient.as_ref(), source, dest);
+        }
+
+        // White shape masks erase the parts outside the slope/platform shape.
+        match geo {
+            GeoType::SlopeRightUp
+            | GeoType::SlopeLeftUp
+            | GeoType::SlopeRightDown
+            | GeoType::SlopeLeftDown => {
+                let left = dest.l as f32;
+                let top = dest.t as f32;
+                let right = dest.r as f32;
+                let bottom = dest.b as f32;
+                let triangle = match geo {
+                    GeoType::SlopeRightUp => Some((
+                        Vec2::new(right, bottom),
+                        Vec2::new(left, top),
+                        Vec2::new(right, top),
+                    )),
+                    GeoType::SlopeLeftUp => Some((
+                        Vec2::new(left, bottom),
+                        Vec2::new(right, top),
+                        Vec2::new(left, top),
+                    )),
+                    GeoType::SlopeRightDown => Some((
+                        Vec2::new(right, top),
+                        Vec2::new(left, bottom),
+                        Vec2::new(right, bottom),
+                    )),
+                    GeoType::SlopeLeftDown => Some((
+                        Vec2::new(left, top),
+                        Vec2::new(right, bottom),
+                        Vec2::new(left, bottom),
+                    )),
+                    _ => None,
+                };
+                if let Some((a, b, c)) = triangle {
+                    frames
+                        .layer_mut(layer, 0)
+                        .fill_triangle(a, b, c, ColorRGB::WHITE);
+                    frames
+                        .layer_mut(layer, 1)
+                        .fill_triangle(a, b, c, ColorRGB::WHITE);
+                }
+            }
+            GeoType::Platform => {
+                let mask = LRect {
+                    l: dest.l,
+                    t: dest.t + tile_size / 2,
+                    r: dest.r,
+                    b: dest.b,
+                };
+                for depth in 0..2 {
+                    let target = frames.layer_mut(layer, depth);
+                    target.fill_rect(
+                        mask.l,
+                        mask.t,
+                        (mask.r - mask.l).max(0) as usize,
+                        (mask.b - mask.t).max(0) as usize,
+                        ColorRGB::WHITE,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// Returns the `SG` variation digit and the two glass palette letters (as
+/// `A`/`B`/`C` replacements) for a world cell.
+fn stained_glass_options(level: &Level, x: usize, y: usize) -> (u8, char, char) {
+    let mut variation = 1u8;
+    let mut color1 = 'A';
+    let mut color2 = 'B';
+    for effect in &level.effects {
+        if !effect
+            .init
+            .name
+            .eq_ignore_ascii_case("Stained Glass Properties")
+        {
+            continue;
+        }
+        if effect.matrix.get_value(x, y) < 1.0 {
+            continue;
+        }
+        if let Some(CustomValue::Choice(choice)) = effect.custom_values.first() {
+            variation = (*choice).min(2) as u8 + 1;
+        }
+        if let Some(CustomValue::Choice(choice)) = effect.custom_values.get(1) {
+            color1 = match (*choice).min(2) {
+                0 => 'A',
+                1 => 'B',
+                _ => 'C',
+            };
+        }
+        if let Some(CustomValue::Choice(choice)) = effect.custom_values.get(2) {
+            color2 = match (*choice).min(2) {
+                0 => 'A',
+                1 => 'B',
+                _ => 'C',
+            };
+        }
+    }
+    (variation, color1, color2)
 }

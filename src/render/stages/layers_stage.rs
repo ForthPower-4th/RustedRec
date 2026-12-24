@@ -247,6 +247,7 @@ impl LayersStage {
                     layer,
                     self.camera_tile_pos,
                     rng,
+                    0,
                 )?;
             }
 
@@ -335,6 +336,7 @@ impl LayersStage {
                     layer,
                     self.camera_tile_pos,
                     rng,
+                    0,
                 )?;
             }
 
@@ -445,6 +447,7 @@ fn draw_tile_image(
     layer: usize,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    depth_offset: i32,
 ) -> Result<()> {
     let Some(tile) = item.tile else {
         return Ok(());
@@ -550,7 +553,9 @@ fn draw_tile_image(
         if colored {
             frames.any_decals = true;
         }
-        let mut depth = layer * 10;
+        let base_depth = layer * 10;
+        let mut depth = (base_depth as i32 + depth_offset)
+            .clamp(0, (LAYER_COUNT - 1) as i32) as usize;
         for (slice, &repeat) in tile.repeats().iter().enumerate() {
             let source_y = i32::try_from(slice * frame_height as usize + 1)
                 .context("slice offset fits i32")?;
@@ -564,7 +569,7 @@ fn draw_tile_image(
                 if depth >= LAYER_COUNT {
                     break;
                 }
-                if depth == layer * 10 {
+                if depth == base_depth {
                     if let Some(front) = front.as_deref_mut() {
                         front.paint(image, source, dest, None);
                     } else {

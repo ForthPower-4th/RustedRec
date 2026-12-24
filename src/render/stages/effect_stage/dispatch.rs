@@ -1,67 +1,141 @@
-use anyhow::Result;
+use anyhow::{Result, bail};
 
-use super::context::{EffectContext, EffectTile};
-use super::effects::black_goo::{apply_black_goo, begin_black_goo, finish_black_goo};
-use super::effects::fungi_flowers::apply_fungi_flowers;
-use super::effects::standard::{apply_rust, apply_slime};
-use super::effects::standard_plants::{apply_dandelions, apply_rubble, apply_seed_pods};
-use super::state_hooks::begin_shuffled_sprites;
-
-pub(super) type BeginEffect = for<'a> fn(&mut EffectContext<'a>) -> Result<()>;
-pub(super) type ApplyEffect = for<'a> fn(&mut EffectContext<'a>, EffectTile) -> Result<()>;
-pub(super) type FinishEffect = for<'a> fn(&mut EffectContext<'a>) -> Result<()>;
-
-pub(super) struct EffectHandler {
-    pub begin: Option<BeginEffect>,
-    pub apply: ApplyEffect,
-    pub finish: Option<FinishEffect>,
-}
-
-static SLIME: EffectHandler = EffectHandler {
-    begin: None,
-    apply: apply_slime,
-    finish: None,
-};
-static RUST: EffectHandler = EffectHandler {
-    begin: None,
-    apply: apply_rust,
-    finish: None,
-};
-static BLACK_GOO: EffectHandler = EffectHandler {
-    begin: Some(begin_black_goo),
-    apply: apply_black_goo,
-    finish: Some(finish_black_goo),
-};
-static RUBBLE: EffectHandler = EffectHandler {
-    begin: None,
-    apply: apply_rubble,
-    finish: None,
-};
-static SEED_PODS: EffectHandler = EffectHandler {
-    begin: None,
-    apply: apply_seed_pods,
-    finish: None,
-};
-static DANDELIONS: EffectHandler = EffectHandler {
-    begin: None,
-    apply: apply_dandelions,
-    finish: None,
-};
-static FUNGI_FLOWERS: EffectHandler = EffectHandler {
-    begin: Some(begin_shuffled_sprites),
-    apply: apply_fungi_flowers,
-    finish: None,
+use super::context::EffectContext;
+use super::effect_parameter_enum::unpack_effect_params;
+use super::effects::{
+    arm_growers, assorted_trash, barnacles, black_goo, box_grubs, brain_growers, bubble_grower, cacti, ceiling_lamp, ceramic_chaos, chains, circuit_plants, clovers, club_moss, cobwebs, colored_barnacles, colored_chains, colored_fungi_flowers, colored_hang_roots, colored_lighthouse_flowers, colored_rubble, colored_shadow_plants, colored_thick_roots, colored_wires, coral_growers, corruption_no_eye, cross_roses, daddy_corruption, dandelions, dark_slime, decals_only_slime, dense_mold, destructive_melt, erode, fancy_growers, fat_slime, feather_fern, feather_plants, fern, fez_tree, fingers, foliage, fungi_flowers, fungus_roots, fungus_tree, fuzzy_growers, garbage_spirals, giant_mushroom, grape_roots, grass, grass_growers, growers, hand_growers, hang_roots, head_lamp, high_fern, high_grass, horror_growers, horse_tails, hyacinths, ice_growers, impacts, ivy, l_slime, lavenders, leaf_growers, left_facing_kelp, lighthouse_flowers, little_flowers, lollipop_mold, mama_orblings, meat_blobs, meat_growers, melt, mini_growers, mistletoe, mixed_facing_kelp, mosaic_plants, moss_wall, mushroom_colonies, mushroom_stubs, og_grass, orb_plants, orblings, pattern_chaos, pattern_depth, rain_moss, reeds, restore_as_pipes, restore_as_scaffolding, right_facing_kelp, ring_chains, ripcords, rollers, root_grass, root_plants, roughen, rubble, rust, sand, scales, seed_grass, seed_pods, shadow_plants, slag, slime, slime_x3, small_springs, smoke_weeds, spindles, spinets, sprawlbush, sprawlroots, spud_buds, stained_glass_properties, storm_plants, super_black_goo, super_erode, super_melt, thick_roots, thorn_growers, thunder_growers, ultra_super_erode, upside_down_brain_growers, wastewater_mold, wire_bunches, wires,
 };
 
-pub(super) fn handler_for(name: &str) -> Option<&'static EffectHandler> {
-    Some(match name {
-        "Slime" => &SLIME,
-        "Rust" => &RUST,
-        "BlackGoo" => &BLACK_GOO,
-        "Rubble" => &RUBBLE,
-        "Seed Pods" => &SEED_PODS,
-        "Dandelions" => &DANDELIONS,
-        "Fungi Flowers" => &FUNGI_FLOWERS,
-        _ => return None,
-    })
+pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<()> {
+    let params = unpack_effect_params(context.effect)?;
+    match context.effect.init.name.as_str() {
+        "Slime" => slime::render_slime(context, params),
+        "Melt" => melt::render_melt(context, params),
+        "Rust" => rust::render_rust(context, params),
+        "Barnacles" => barnacles::render_barnacles(context, params),
+        "Rubble" => rubble::render_rubble(context, params),
+        "DecalsOnlySlime" => decals_only_slime::render_decals_only_slime(context, params),
+        "LSlime" => l_slime::render_l_slime(context, params),
+        "Roughen" => roughen::render_roughen(context, params),
+        "SlimeX3" => slime_x3::render_slime_x3(context, params),
+        "Super Melt" => super_melt::render_super_melt(context, params),
+        "Destructive Melt" => destructive_melt::render_destructive_melt(context, params),
+        "Erode" => erode::render_erode(context, params),
+        "Super Erode" => super_erode::render_super_erode(context, params),
+        "DaddyCorruption" => daddy_corruption::render_daddy_corruption(context, params),
+        "Corruption No Eye" => corruption_no_eye::render_corruption_no_eye(context, params),
+        "Slag" => slag::render_slag(context, params),
+        "Wires" => wires::render_wires(context, params),
+        "Chains" => chains::render_chains(context, params),
+        "Root Grass" => root_grass::render_root_grass(context, params),
+        "Seed Pods" => seed_pods::render_seed_pods(context, params),
+        "Growers" => growers::render_growers(context, params),
+        "Cacti" => cacti::render_cacti(context, params),
+        "Rain Moss" => rain_moss::render_rain_moss(context, params),
+        "Hang Roots" => hang_roots::render_hang_roots(context, params),
+        "Grass" => grass::render_grass(context, params),
+        "Arm Growers" => arm_growers::render_arm_growers(context, params),
+        "Horse Tails" => horse_tails::render_horse_tails(context, params),
+        "Circuit Plants" => circuit_plants::render_circuit_plants(context, params),
+        "Feather Plants" => feather_plants::render_feather_plants(context, params),
+        "Thorn Growers" => thorn_growers::render_thorn_growers(context, params),
+        "Rollers" => rollers::render_rollers(context, params),
+        "Garbage Spirals" => garbage_spirals::render_garbage_spirals(context, params),
+        "Thick Roots" => thick_roots::render_thick_roots(context, params),
+        "Shadow Plants" => shadow_plants::render_shadow_plants(context, params),
+        "Fungi Flowers" => fungi_flowers::render_fungi_flowers(context, params),
+        "Lighthouse Flowers" => lighthouse_flowers::render_lighthouse_flowers(context, params),
+        "Fern" => fern::render_fern(context, params),
+        "Giant Mushroom" => giant_mushroom::render_giant_mushroom(context, params),
+        "Sprawlbush" => sprawlbush::render_sprawlbush(context, params),
+        "featherFern" => feather_fern::render_feather_fern(context, params),
+        "Fungus Tree" => fungus_tree::render_fungus_tree(context, params),
+        "BlackGoo" => black_goo::render_black_goo(context, params),
+        "DarkSlime" => dark_slime::render_dark_slime(context, params),
+        "Restore As Scaffolding" => restore_as_scaffolding::render_restore_as_scaffolding(context, params),
+        "Restore As Pipes" => restore_as_pipes::render_restore_as_pipes(context, params),
+        "Ceramic Chaos" => ceramic_chaos::render_ceramic_chaos(context, params),
+        "Fez Tree" => fez_tree::render_fez_tree(context, params),
+        "Meat Blobs" => meat_blobs::render_meat_blobs(context, params),
+        "Brain Growers" => brain_growers::render_brain_growers(context, params),
+        "Upside Down Brain Growers" => upside_down_brain_growers::render_upside_down_brain_growers(context, params),
+        "Pattern Depth" => pattern_depth::render_pattern_depth(context, params),
+        "Pattern Chaos" => pattern_chaos::render_pattern_chaos(context, params),
+        "Colored Hang Roots" => colored_hang_roots::render_colored_hang_roots(context, params),
+        "Colored Thick Roots" => colored_thick_roots::render_colored_thick_roots(context, params),
+        "Colored Shadow Plants" => colored_shadow_plants::render_colored_shadow_plants(context, params),
+        "Colored Lighthouse Flowers" => colored_lighthouse_flowers::render_colored_lighthouse_flowers(context, params),
+        "Colored Fungi Flowers" => colored_fungi_flowers::render_colored_fungi_flowers(context, params),
+        "Root Plants" => root_plants::render_root_plants(context, params),
+        "Foliage" => foliage::render_foliage(context, params),
+        "Mistletoe" => mistletoe::render_mistletoe(context, params),
+        "High Fern" => high_fern::render_high_fern(context, params),
+        "High Grass" => high_grass::render_high_grass(context, params),
+        "Little Flowers" => little_flowers::render_little_flowers(context, params),
+        "Wastewater Mold" => wastewater_mold::render_wastewater_mold(context, params),
+        "Spinets" => spinets::render_spinets(context, params),
+        "Small Springs" => small_springs::render_small_springs(context, params),
+        "Mini Growers" => mini_growers::render_mini_growers(context, params),
+        "Clovers" => clovers::render_clovers(context, params),
+        "Reeds" => reeds::render_reeds(context, params),
+        "Lavenders" => lavenders::render_lavenders(context, params),
+        "Dense Mold" => dense_mold::render_dense_mold(context, params),
+        "Ultra Super Erode" => ultra_super_erode::render_ultra_super_erode(context, params),
+        "Impacts" => impacts::render_impacts(context, params),
+        "Super BlackGoo" => super_black_goo::render_super_black_goo(context, params),
+        "Stained Glass Properties" => stained_glass_properties::render_stained_glass_properties(context, params),
+        "Colored Barnacles" => colored_barnacles::render_colored_barnacles(context, params),
+        "Colored Rubble" => colored_rubble::render_colored_rubble(context, params),
+        "Fat Slime" => fat_slime::render_fat_slime(context, params),
+        "Sand" => sand::render_sand(context, params),
+        "Scales" => scales::render_scales(context, params),
+        "Assorted Trash" => assorted_trash::render_assorted_trash(context, params),
+        "Colored Wires" => colored_wires::render_colored_wires(context, params),
+        "Colored Chains" => colored_chains::render_colored_chains(context, params),
+        "Ring Chains" => ring_chains::render_ring_chains(context, params),
+        "Left Facing Kelp" => left_facing_kelp::render_left_facing_kelp(context, params),
+        "Right Facing Kelp" => right_facing_kelp::render_right_facing_kelp(context, params),
+        "Mixed Facing Kelp" => mixed_facing_kelp::render_mixed_facing_kelp(context, params),
+        "Bubble Grower" => bubble_grower::render_bubble_grower(context, params),
+        "Moss Wall" => moss_wall::render_moss_wall(context, params),
+        "Club Moss" => club_moss::render_club_moss(context, params),
+        "Dandelions" => dandelions::render_dandelions(context, params),
+        "Ivy" => ivy::render_ivy(context, params),
+        "Fuzzy Growers" => fuzzy_growers::render_fuzzy_growers(context, params),
+        "Leaf Growers" => leaf_growers::render_leaf_growers(context, params),
+        "Meat Growers" => meat_growers::render_meat_growers(context, params),
+        "Hyacinths" => hyacinths::render_hyacinths(context, params),
+        "Seed Grass" => seed_grass::render_seed_grass(context, params),
+        "Orb Plants" => orb_plants::render_orb_plants(context, params),
+        "Storm Plants" => storm_plants::render_storm_plants(context, params),
+        "Coral Growers" => coral_growers::render_coral_growers(context, params),
+        "Horror Growers" => horror_growers::render_horror_growers(context, params),
+        "Thunder Growers" => thunder_growers::render_thunder_growers(context, params),
+        "Ice Growers" => ice_growers::render_ice_growers(context, params),
+        "Grass Growers" => grass_growers::render_grass_growers(context, params),
+        "Fancy Growers" => fancy_growers::render_fancy_growers(context, params),
+        "Mushroom Stubs" => mushroom_stubs::render_mushroom_stubs(context, params),
+        "Mosaic Plants" => mosaic_plants::render_mosaic_plants(context, params),
+        "Lollipop Mold" => lollipop_mold::render_lollipop_mold(context, params),
+        "Cobwebs" => cobwebs::render_cobwebs(context, params),
+        "Fingers" => fingers::render_fingers(context, params),
+        "Sprawlroots" => sprawlroots::render_sprawlroots(context, params),
+        "Fungus Roots" => fungus_roots::render_fungus_roots(context, params),
+        "Grape Roots" => grape_roots::render_grape_roots(context, params),
+        "Og Grass" => og_grass::render_og_grass(context, params),
+        "Hand Growers" => hand_growers::render_hand_growers(context, params),
+        "Head Lamp" => head_lamp::render_head_lamp(context, params),
+        "Ceiling Lamp" => ceiling_lamp::render_ceiling_lamp(context, params),
+        "Spindles" => spindles::render_spindles(context, params),
+        "Wire Bunches" => wire_bunches::render_wire_bunches(context, params),
+        "Orblings" => orblings::render_orblings(context, params),
+        "Mama Orblings" => mama_orblings::render_mama_orblings(context, params),
+        "Box Grubs" => box_grubs::render_box_grubs(context, params),
+        "Ripcords" => ripcords::render_ripcords(context, params),
+        "Spud Buds" => spud_buds::render_spud_buds(context, params),
+        "Cross Roses" => cross_roses::render_cross_roses(context, params),
+        "Smoke Weeds" => smoke_weeds::render_smoke_weeds(context, params),
+        "Mushroom Colonies" => mushroom_colonies::render_mushroom_colonies(context, params),
+        name => bail!("effect '{name}' is not implemented in the current effect runtime"),
+    }
 }

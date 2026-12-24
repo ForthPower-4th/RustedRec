@@ -427,14 +427,14 @@ impl Image<u8> {
         for y in dt..db {
             let sy = source_rect.t
                 + (((y - dest_rect.t) as f32 + 0.5) * src_h as f32 / dst_h as f32).floor() as i32;
-            if sy < source_rect.t || sy >= source_rect.b {
+            if sy < 0 || sy >= source.height as i32 {
                 continue;
             }
             for x in dl..dr {
                 let sx = source_rect.l
                     + (((x - dest_rect.l) as f32 + 0.5) * src_w as f32 / dst_w as f32).floor()
                         as i32;
-                if sx < source_rect.l || sx >= source_rect.r {
+                if sx < 0 || sx >= source.width as i32 {
                     continue;
                 }
                 let source_color = source.data[sy as usize * source.width + sx as usize];

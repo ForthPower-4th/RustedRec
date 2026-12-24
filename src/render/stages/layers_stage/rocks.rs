@@ -2,6 +2,7 @@
 
 use anyhow::Result;
 
+use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
 use crate::database::loader;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{GeoType, Level};
@@ -187,6 +188,12 @@ pub(super) fn draw_rough_rock(
         _ => return Ok(()),
     };
     let mut distance = distance_to_air(level, layer, item.ax, item.ay);
+    if DRIZZLE_CONFIG
+        .bool_value("Rough Rock spreads more")
+        .unwrap_or(false)
+    {
+        distance += 1;
+    }
 
     if distance < 5 {
         match mat {

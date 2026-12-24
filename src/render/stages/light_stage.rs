@@ -27,10 +27,27 @@ impl LightStage {
         let mut rng = Rng::new();
         rng.set_seed(level.tile_seed as u32);
         let mut layers = self.layers;
+        // C# `renderLightStart` copies the still-live `blackOutImg2` into
+        // `layer0dc` before quadifying the decal layers.
+        if let Some(overlay) = layers.black_goo_overlay.as_ref() {
+            copy_pixels32(
+                &mut layers.decals[0],
+                overlay,
+                LRect::from_size(overlay.width, overlay.height),
+                LRect::from_size(overlay.width, overlay.height),
+                &CopyParams::new(Ink::BackgroundTransparent, Some(ColorRGB::WHITE)),
+            );
+        }
         draw_hive_grass(level, self.camera_tile_pos, &mut rng, &mut layers);
         quadify_members(level, self.camera_index, &mut layers);
         let light = if level.has_sunlight {
-            render_light_frames(level, self.camera_tile_pos, &layers, self.light_pos)
+            render_light_frames(
+                level,
+                self.camera_tile_pos,
+                &layers,
+                self.light_pos,
+                layers.black_goo_overlay.as_ref(),
+            )
         } else {
             disabled_light_frames()
         };
@@ -163,6 +180,7 @@ fn render_light_frames(
     camera_tile_pos: IVec2,
     layers: &LayerFrames,
     mut light_pos: Vec2,
+    black_goo_overlay: Option<&ImageRGB>,
 ) -> LightFrames {
     let cols = RENDER_COLS * TILE_SIZE;
     let rows = RENDER_ROWS * TILE_SIZE;
@@ -203,6 +221,31 @@ fn render_light_frames(
             mask: None,
         },
     );
+    // C# `renderLightStart` copies the persisted `blackOutImg2` into
+    // `DRActiveLight` with background transparency and white foreground. The
+    // goo therefore blocks sunlight, which is what makes it darker in lit
+    // areas. Without this copy the lit goo/blobs stay one palette row too
+    // bright.
+    if let Some(overlay) = black_goo_overlay {
+        let mask = Image1::silhouette32(overlay, false);
+        copy_image1_to_image1(
+            &mut active_light,
+            &mask,
+            LRect {
+                l: margin,
+                t: margin,
+                r: margin + overlay.width as i32,
+                b: margin + overlay.height as i32,
+            },
+            LRect::from_size(overlay.width, overlay.height),
+            &CopyParams {
+                ink: Ink::BackgroundTransparent,
+                blend: 1.0,
+                color: Some(ColorRGB::WHITE),
+                mask: None,
+            },
+        );
+    }
 
     let flatness = level.light_distance as i32;
     let step = Vec2::from_clockwise_degrees(level.light_angle.to_degrees());

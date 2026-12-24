@@ -7,6 +7,7 @@ use crate::image_util::ColorRGB;
 use crate::lingo::LingoNode;
 
 pub(crate) mod assets_loader;
+pub(crate) mod drizzle_configs_loader;
 pub mod effects_database;
 pub mod lightmap;
 pub mod material_database;

@@ -16,6 +16,10 @@ pub(super) struct LayerFrames {
     pub gradient_b: [Image8; LAYER_COUNT],
     pub decals: [ImageRGB; LAYER_COUNT],
     pub any_decals: bool,
+    /// Drizzle keeps `blackOutImg2` alive after `BlackGoo`/`Super BlackGoo`.
+    /// `renderLightStart` then uses it as both the layer-0 decal source and an
+    /// extra input to the active-light mask.
+    pub black_goo_overlay: Option<ImageRGB>,
     pub vert_img: ImageRGB,
     pub hori_img: ImageRGB,
 }
@@ -31,6 +35,7 @@ impl LayerFrames {
             gradient_b: from_fn(|_| Image8::filled(width, height, 255)),
             decals: from_fn(|_| ImageRGB::filled(width, height, ColorRGB::WHITE)),
             any_decals: false,
+            black_goo_overlay: None,
             vert_img: ImageRGB::filled(width, height, ColorRGB::WHITE),
             hori_img: ImageRGB::filled(width, height, ColorRGB::WHITE),
         }
@@ -196,6 +201,35 @@ impl LayerFrames {
         zbleed: f32,
         blend: f32,
     ) {
+        self.paint_effect_color_quad_bleed(a, depth, source, quad, source_rect, zbleed, blend, 1);
+    }
+
+    /// `copyPixelsToRootEffectColor`: same as effect color, but the bleed
+    /// reaches three neighboring depths instead of one.
+    pub(super) fn paint_root_effect_color_quad<D: LayerDepth>(
+        &mut self,
+        a: bool,
+        depth: D,
+        source: &ImageRGB,
+        quad: [Vec2; 4],
+        source_rect: LRect,
+        zbleed: f32,
+        blend: f32,
+    ) {
+        self.paint_effect_color_quad_bleed(a, depth, source, quad, source_rect, zbleed, blend, 3);
+    }
+
+    fn paint_effect_color_quad_bleed<D: LayerDepth>(
+        &mut self,
+        a: bool,
+        depth: D,
+        source: &ImageRGB,
+        quad: [Vec2; 4],
+        source_rect: LRect,
+        zbleed: f32,
+        blend: f32,
+        bleed: i32,
+    ) {
         if blend <= 0.0 {
             return;
         }
@@ -205,9 +239,18 @@ impl LayerFrames {
         let depth = depth.min(LAYER_COUNT - 1);
         self.paint_effect_color_at(a, depth, source, quad, source_rect, blend);
         if zbleed > 0.0 {
-            for offset in [-1i32, 1] {
-                let neighbor = (depth as i32 + offset).clamp(0, (LAYER_COUNT - 1) as i32) as usize;
-                self.paint_effect_color_at(a, neighbor, source, quad, source_rect, blend * zbleed);
+            for offset in 1..=bleed {
+                for neighbor in [depth as i32 - offset, depth as i32 + offset] {
+                    let neighbor = neighbor.clamp(0, (LAYER_COUNT - 1) as i32) as usize;
+                    self.paint_effect_color_at(
+                        a,
+                        neighbor,
+                        source,
+                        quad,
+                        source_rect,
+                        blend * zbleed,
+                    );
+                }
             }
         }
     }
