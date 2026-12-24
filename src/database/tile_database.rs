@@ -478,7 +478,7 @@ fn init_tile_db(
 }
 
 pub(crate) fn find_cast_member_file(name: &str) -> Option<PathBuf> {
-    let cast_root = PathBuf::from(crate::database::CAST_PATH);
+    let cast_root = crate::database::get_cast_path();
 
     let mut files = Vec::new();
     collect_cast_files(&cast_root, &mut files);

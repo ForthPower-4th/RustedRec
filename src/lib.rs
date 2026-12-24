@@ -1,5 +1,6 @@
 //! Library entry point.
 
+pub mod cli;
 pub mod database;
 pub mod diagnostics;
 pub mod geometry;

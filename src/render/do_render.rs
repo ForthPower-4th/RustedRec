@@ -28,12 +28,26 @@ pub fn render_all_cameras_from_data(
     lightmap_path: Option<&Path>,
 ) -> Result<Vec<ImageRGB>> {
     let result = load_level_from_lingo(data, lightmap_path)?;
-    (0..result.level.get_cameras().len())
-        .map(|camera_index| {
-            let mut renderer = LevelOnRender::new(&result.level, camera_index)?;
-            renderer.do_render()
-        })
-        .collect()
+    let mut renderer = LevelOnRender::new(&result.level, 0)?;
+    let mut images = Vec::with_capacity(result.level.get_cameras().len());
+    for camera_index in 0..result.level.get_cameras().len() {
+        images.push(renderer.do_render_with_camera_index(camera_index)?);
+    }
+    Ok(images)
+}
+
+pub fn render_all_cameras_from_data_with_name(
+    data: &str,
+    lightmap_path: Option<&Path>,
+    level_name: &str,
+) -> Result<(Vec<ImageRGB>, String)> {
+    let result = load_level_from_lingo(data, lightmap_path)?;
+    let mut renderer = LevelOnRender::new_with_name(&result.level, 0, level_name)?;
+    let mut images = Vec::with_capacity(result.level.get_cameras().len());
+    for camera_index in 0..result.level.get_cameras().len() {
+        images.push(renderer.do_render_with_camera_index(camera_index)?);
+    }
+    Ok((images, renderer.txt))
 }
 
 pub fn render_camera_tile_only_from_data(
@@ -52,13 +66,13 @@ pub fn render_all_cameras_tile_only_from_data(
     lightmap_path: Option<&Path>,
 ) -> Result<Vec<ImageRGB>> {
     let result = load_level_from_lingo(data, lightmap_path)?;
-    (0..result.level.get_cameras().len())
-        .map(|camera_index| {
-            let mut renderer = LevelOnRender::new(&result.level, camera_index)?;
-            renderer.skip_effects = true;
-            renderer.do_render()
-        })
-        .collect()
+    let mut renderer = LevelOnRender::new(&result.level, 0)?;
+    renderer.skip_effects = true;
+    let mut images = Vec::with_capacity(result.level.get_cameras().len());
+    for camera_index in 0..result.level.get_cameras().len() {
+        images.push(renderer.do_render_with_camera_index(camera_index)?);
+    }
+    Ok(images)
 }
 
 #[derive(Eq, Hash, PartialEq)]
@@ -76,6 +90,8 @@ pub(crate) struct LevelOnRender<'a> {
     /// Strong references to prop assets loaded on demand during rendering.
     loaded_assets: RefCell<HashMap<AssetKey, Arc<ImageRGB>>>,
     skip_effects: bool,
+    level_name: String,
+    pub(crate) txt: String,
 }
 impl Deref for LevelOnRender<'_> {
     type Target = Level;
@@ -97,8 +113,20 @@ impl<'a> LevelOnRender<'a> {
             assets: Vec::new(),
             loaded_assets: RefCell::new(HashMap::new()),
             skip_effects: false,
+            level_name: String::new(),
+            txt: String::new(),
         };
         this.preload_assets();
+        Ok(this)
+    }
+
+    pub fn new_with_name(
+        level: &'a Level,
+        camera_index: usize,
+        level_name: &str,
+    ) -> Result<Self> {
+        let mut this = Self::new(level, camera_index)?;
+        this.level_name = level_name.to_owned();
         Ok(this)
     }
 
@@ -157,6 +185,11 @@ impl<'a> LevelOnRender<'a> {
     }
 
     pub fn do_render(&mut self) -> Result<ImageRGB> {
+        self.do_render_with_camera_index(self.camera_index)
+    }
+
+    pub fn do_render_with_camera_index(&mut self, camera_index: usize) -> Result<ImageRGB> {
+        self.camera_index = camera_index;
         let configs = &*DRIZZLE_CONFIG;
         let is_trash_and_pipes_solid = configs
             .bool_value("Trash and Small pipes non solid")
@@ -176,7 +209,7 @@ impl<'a> LevelOnRender<'a> {
 
         let props_stage = StartStage::new(
             self.level,
-            self.camera_index,
+            camera_index,
             is_trash_and_pipes_solid,
             is_invisible_solid,
             material_fixes,
@@ -188,22 +221,24 @@ impl<'a> LevelOnRender<'a> {
         } else {
             props_stage.pre(self, &mut rng)?
         };
+        let level = self.level;
+        let level_name = self.level_name.clone();
         let image = if self.skip_effects {
             effects_stage
-                .skip_effects(self.level)
+                .skip_effects(level)
                 .skip_props()
-                .render_light(self.level)
-                .finalize(self.level)
+                .render_light(level)
+                .finalize(level)
                 .render_colors(grime_active, grime_on_gradients, bkg_fix)
-                .into_image()
+                .into_image_with_text(level, &level_name, &mut self.txt)
         } else {
             effects_stage
                 .render_effects(self, &mut rng)?
                 .post(self, &mut rng)?
-                .render_light(self.level)
-                .finalize(self.level)
+                .render_light(level)
+                .finalize(level)
                 .render_colors(grime_active, grime_on_gradients, bkg_fix)
-                .into_image()
+                .into_image_with_text(level, &level_name, &mut self.txt)
         };
         Ok(image)
     }

@@ -308,9 +308,9 @@ impl Effect {
         }
     }
 }
-struct WaterInfo {
-    water_level: usize,
-    is_water_in_front: bool,
+pub(crate) struct WaterInfo {
+    pub(crate) water_level: usize,
+    pub(crate) is_water_in_front: bool,
 }
 pub(crate) struct Level {
     // public static readonly LevelObject[] ShortcutObjects has been moved into LevelObject enum

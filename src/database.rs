@@ -1,5 +1,5 @@
 use std::path::PathBuf;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 use anyhow::{Result, anyhow};
 
@@ -15,11 +15,32 @@ pub mod prop;
 pub mod prop_database;
 pub mod tile_database;
 
+static DATA_PATH_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+static CAST_PATH_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn set_data_path(path: PathBuf) {
+    let _ = DATA_PATH_OVERRIDE.set(path);
+}
+
+pub fn set_cast_path(path: PathBuf) {
+    let _ = CAST_PATH_OVERRIDE.set(path);
+}
+
 pub fn get_data_path() -> PathBuf {
+    if let Some(path) = DATA_PATH_OVERRIDE.get() {
+        return path.clone();
+    }
     if let Ok(path) = std::env::var("RAINED_DATA") {
         return PathBuf::from(path);
     }
     PathBuf::from("data")
+}
+
+pub fn get_cast_path() -> PathBuf {
+    CAST_PATH_OVERRIDE
+        .get()
+        .cloned()
+        .unwrap_or_else(|| PathBuf::from(CAST_PATH))
 }
 
 static PROP_DATABASE: LazyLock<prop_database::PropDatabase> = LazyLock::new(|| {

@@ -2,6 +2,7 @@ use crate::database;
 use crate::geometry::{FINAL_HEIGHT, FINAL_WIDTH};
 use crate::image_util::Image1;
 use crate::image_util::{ColorRGB, ImageRGB};
+use crate::level::Level;
 use crate::render::stages::structs::FinalFrames;
 
 pub struct ColorsStage {
@@ -162,6 +163,16 @@ impl ColorsStage {
 impl FinishedStage {
     pub fn into_image(self) -> ImageRGB {
         self.finals.final_image
+    }
+
+    pub fn into_image_with_text(
+        self,
+        level: &Level,
+        level_name: &str,
+        txt: &mut String,
+    ) -> ImageRGB {
+        crate::render::level_text::build_level_text_into(level, level_name, txt);
+        self.into_image()
     }
 }
 

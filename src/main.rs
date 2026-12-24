@@ -1,6 +1,4 @@
-use rusted_rec::diagnostics;
-
-fn main() -> std::io::Result<()> {
+fn main() -> anyhow::Result<()> {
     env_logger::init();
-    diagnostics::run()
+    rusted_rec::cli::run()
 }
