@@ -1,7 +1,6 @@
 use crate::image_util::LRect;
-use crate::render::image::Ink;
 use crate::geometry;
-use crate::render::stages::prop_stage::model::{PropCtx, PropDrawItem};
+use crate::render::stages::prop_stage::structs::{PropCtx, PropDrawItem};
 use crate::geometry::Vec2;
 
 use super::{quad_points, RED};
@@ -19,7 +18,7 @@ fn draw_gradient_wire(
     last_perp: Vec2,
     camera: Vec2,
 ) -> bool {
-    let Some(image) = ctx.level_on_render.load_asset(image_name) else {
+    let Some(image) = ctx.level_on_render.load_member(image_name) else {
         return false;
     };
     let quad = quad_points(
@@ -37,15 +36,14 @@ fn draw_gradient_wire(
         r: 17,
         b: 25,
     };
-    ctx.frames.paint_layer_quad_copy(
+    ctx.frames.paint_layer_quad_transparent(
         dp,
         image.as_ref(),
         quad,
         source,
-        Ink::BackgroundTransparent,
         None,
     );
-    if let Some(gradient) = ctx.level_on_render.load_asset(gradient_name) {
+    if let Some(gradient) = ctx.level_on_render.load_member(gradient_name) {
         ctx.frames
             .paint_gradient_quad(true, dp, gradient.as_ref(), quad, source);
         ctx.frames
@@ -69,7 +67,7 @@ fn draw_tube_layers(
     last_perp: Vec2,
     camera: Vec2,
 ) {
-    let Some(image) = ctx.level_on_render.load_asset(image_name) else {
+    let Some(image) = ctx.level_on_render.load_member(image_name) else {
         return;
     };
     let quad = quad_points(
@@ -83,7 +81,7 @@ fn draw_tube_layers(
     );
     for a in 1..=layers {
         if dp + a <= 30 {
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 dp + a - 1,
                 image.as_ref(),
                 quad,
@@ -93,7 +91,6 @@ fn draw_tube_layers(
                     r: source_width,
                     b: a * slice_height,
                 },
-                Ink::BackgroundTransparent,
                 None,
             );
         } else {
@@ -112,9 +109,9 @@ fn draw_fuel_hose(
     pos: Vec2,
     camera: Vec2,
 ) {
-    if let Some(image) = ctx.level_on_render.load_asset("fuelHoseGraf") {
+    if let Some(image) = ctx.level_on_render.load_member("fuelHoseGraf") {
         let color = colorize
-            .then(|| ctx.level_on_render.load_asset("fuelHoseCol"))
+            .then(|| ctx.level_on_render.load_member("fuelHoseCol"))
             .flatten();
         for a in 1..=5 {
             if dp + a <= 30 {
@@ -124,21 +121,19 @@ fn draw_fuel_hose(
                     r: 14,
                     b: 1 + a * 16,
                 };
-                ctx.frames.paint_layer_quad_copy(
+                ctx.frames.paint_layer_quad_transparent(
                     dp + a - 1,
                     image.as_ref(),
                     quad,
                     source,
-                    Ink::BackgroundTransparent,
                     None,
                 );
                 if let Some(color) = color.as_ref() {
-                    ctx.frames.paint_decal_quad_copy(
+                    ctx.frames.paint_decal_quad_transparent(
                         dp + a - 1,
                         color.as_ref(),
                         quad,
                         source,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                 }
@@ -147,7 +142,7 @@ fn draw_fuel_hose(
             }
         }
     }
-    if let Some(joint) = ctx.level_on_render.load_asset("fuelHoseJoint") {
+    if let Some(joint) = ctx.level_on_render.load_member("fuelHoseJoint") {
         let joint_quad = quad_points(
             [
                 pos + Vec2::new(-joint_size, -joint_size),
@@ -159,7 +154,7 @@ fn draw_fuel_hose(
         );
         for a in 1..=4 {
             if dp + a <= 29 {
-                ctx.frames.paint_layer_quad_copy(
+                ctx.frames.paint_layer_quad_transparent(
                     dp + a,
                     joint.as_ref(),
                     joint_quad,
@@ -169,7 +164,6 @@ fn draw_fuel_hose(
                         r: 12,
                         b: 1 + a * 12,
                     },
-                    Ink::BackgroundTransparent,
                     None,
                 );
             } else {
@@ -195,7 +189,7 @@ pub(super) fn draw(
     match name {
         "wire" | "zero-g wire" => {
             let width = thickness / 2.0;
-            if let Some(pixel) = ctx.level_on_render.load_asset("pxl") {
+            if let Some(pixel) = ctx.level_on_render.load_member("pxl") {
                 let quad = quad_points(
                     [
                         pos - perp * width,
@@ -205,7 +199,7 @@ pub(super) fn draw(
                     ],
                     camera,
                 );
-                ctx.frames.paint_layer_quad_copy(
+                ctx.frames.paint_layer_quad_opaque(
                     dp,
                     pixel.as_ref(),
                     quad,
@@ -215,7 +209,6 @@ pub(super) fn draw(
                         r: 1,
                         b: 1,
                     },
-                    Ink::Copy,
                     Some(RED),
                 );
             }
@@ -306,7 +299,7 @@ pub(super) fn draw(
             draw_fuel_hose(ctx, dp, quad, colorize, joint_size, pos, camera);
         }
         "broken fuel hose" => {
-            if let Some(image) = ctx.level_on_render.load_asset("ridgedTubeGraf") {
+            if let Some(image) = ctx.level_on_render.load_member("ridgedTubeGraf") {
                 let dr = geometry::move_to_point(pos, last_pos, 1.0);
                 let dst = pos.distance(last_pos);
                 for b in 0..3 {
@@ -333,7 +326,7 @@ pub(super) fn draw(
                     );
                     for a in 2..=5 {
                         if dp + a <= 29 {
-                            ctx.frames.paint_layer_quad_copy(
+                            ctx.frames.paint_layer_quad_transparent(
                                 dp + a,
                                 image.as_ref(),
                                 quad,
@@ -343,7 +336,6 @@ pub(super) fn draw(
                                     r: 5,
                                     b: a * 10,
                                 },
-                                Ink::BackgroundTransparent,
                                 None,
                             );
                         } else {

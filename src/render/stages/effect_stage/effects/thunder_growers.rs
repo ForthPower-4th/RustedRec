@@ -54,15 +54,15 @@ pub(in crate::render::stages::effect_stage) fn render_thunder_growers(
             let mut deferred: Vec<([Vec2; 4], LRect, f32)> = Vec::new();
             let source_bush = tile_context
                 .level_on_render
-                .load_asset("thunderBushGraf")
+                .load_member("thunderBushGraf")
                 .ok_or_else(|| anyhow::anyhow!("thunderBushGraf asset missing"))?;
             let gradient_bush = tile_context
                 .level_on_render
-                .load_asset("thunderBushGrad")
+                .load_member("thunderBushGrad")
                 .ok_or_else(|| anyhow::anyhow!("thunderBushGrad asset missing"))?;
             let soft_brush = tile_context
                 .level_on_render
-                .load_asset("softBrush1")
+                .load_member("softBrush1")
                 .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?;
 
             while pnt.y < 30000.0 {

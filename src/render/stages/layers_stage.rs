@@ -3,19 +3,19 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use anyhow::{Context, Result};
 
 use crate::database;
-use crate::database::loader;
 use crate::database::tile_database::{Tile, TileType};
+use crate::geometry::{IVec2, TILE_SIZE, UVec2};
 use crate::image_util::LRect;
 use crate::image_util::{ColorRGB, ImageRGB};
 use crate::level::{GeoType, Level, LevelObject};
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::seed;
-use crate::geometry::{IVec2, TILE_SIZE, UVec2};
 
 use super::prop_stage::GeneratedProp;
 use super::props_render_stage::PropsPreStage;
 use super::structs::{LAYER_COUNT, LayerFrames, RENDER_COLS, RENDER_ROWS, ShortcutKind};
-use crate::render::solid_matrix::SolidMatrix;
+use crate::render::stages::structs::SolidMatrix;
 
 mod box_surface;
 mod ceramic;
@@ -41,7 +41,7 @@ pub struct LayersStage {
     pub solid_matrix: SolidMatrix,
     pub shortcuts: HashMap<UVec2, ShortcutKind>,
     pub camera_tile_pos: IVec2,
-    pub camera_pixel_pos: IVec2,
+    pub camera_pixel_pos: UVec2,
     pub camera_index: usize,
     pub material_fixes: bool,
     pub invisible_material_fix: bool,
@@ -101,10 +101,12 @@ impl TileFrame {
 }
 
 impl LayersStage {
+    //layer stage create layers and draw tile objects
     fn gen_layers(
         &self,
         level: &Level,
         rng: &mut Rng,
+        assets: &mut AssetStore,
     ) -> Result<(LayerFrames, Vec<GeneratedProp>)> {
         let width = RENDER_COLS * TILE_SIZE;
         let height = RENDER_ROWS * TILE_SIZE;
@@ -113,7 +115,7 @@ impl LayersStage {
         let prop_db = database::prop_database();
         let trash_props = prop_db.trash_prop_options(self.not_trash_prop_fix);
         let mega_trash_props = prop_db.mega_trash_props();
-        tiny_signs::maybe_generate(level, rng);
+        tiny_signs::maybe_generate(level, rng, &assets);
         //all the layers are white initially
         let tile_size = TILE_SIZE as i32;
         // safe to use 'as': TILE_SIZE const
@@ -229,7 +231,7 @@ impl LayersStage {
                 .any(|item| item.tile.is_some_and(|tile| tile.type_ == TileType::Box));
 
             for item in tile_items {
-                let image = loader().load_tile_asset(item.tile.unwrap());
+                let image = assets.load_member(item.tile.unwrap().name.as_str());
                 let mut scope = rng.scoped(seed::for_cell(
                     level.tile_seed as u32,
                     level.get_width(),
@@ -247,6 +249,7 @@ impl LayersStage {
                     layer,
                     self.camera_tile_pos,
                     rng,
+                    assets,
                     0,
                 )?;
             }
@@ -278,6 +281,7 @@ impl LayersStage {
                     &mega_trash_props,
                     &mut generated_props,
                     rng,
+                    assets
                 )?;
             }
 
@@ -305,7 +309,7 @@ impl LayersStage {
                     "shortCutTile"
                 };
                 let tile = Tile::synthetic_voxel_struct(member, 1, 1, &[1, 9], 0, 1);
-                let image = loader().load_member(member);
+                let image = assets.load_member(member);
                 let variation = rng.random(tile.variation_count as i32) as usize;
                 for depth in 0..10 {
                     let target = if depth == 0 {
@@ -326,7 +330,7 @@ impl LayersStage {
             }
 
             for item in draw_last {
-                let image = loader().load_tile_asset(item.tile.unwrap());
+                let image = assets.load_member(item.tile.unwrap().name.as_str());
                 draw_tile_image(
                     &mut frames,
                     Some(&mut front),
@@ -336,6 +340,7 @@ impl LayersStage {
                     layer,
                     self.camera_tile_pos,
                     rng,
+                    assets,
                     0,
                 )?;
             }
@@ -376,7 +381,7 @@ impl LayersStage {
                     variation += 1;
                 }
                 let tile = Tile::synthetic_voxel_struct(member, 3, 3, &[1, 7, 12], 1, 1);
-                let image = loader().load_member(member);
+                let image = assets.load_member(member);
                 for depth in 0..20 {
                     let target = if depth == 0 {
                         &mut front
@@ -425,8 +430,13 @@ impl LayersStage {
     }
 
     #[must_use]
-    pub fn render_layers(self, level: &Level, rng: &mut Rng) -> Result<PropsPreStage> {
-        let (layers, generated_props) = self.gen_layers(level, rng)?;
+    pub fn render_layers(
+        self,
+        level: &Level,
+        rng: &mut Rng,
+        assets: &mut AssetStore,
+    ) -> Result<PropsPreStage> {
+        let (layers, generated_props) = self.gen_layers(level, rng, assets)?;
         Ok(PropsPreStage {
             layers,
             generated_props,
@@ -447,6 +457,7 @@ fn draw_tile_image(
     layer: usize,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore,
     depth_offset: i32,
 ) -> Result<()> {
     let Some(tile) = item.tile else {
@@ -598,7 +609,7 @@ fn draw_tile_image(
         item.q,
         item.c,
         tile,
-        rng,
+        rng,assets
     );
     tile_extra::draw(
         frames,
@@ -609,6 +620,7 @@ fn draw_tile_image(
         item,
         tile,
         rng,
+        assets
     )?;
     Ok(())
 }

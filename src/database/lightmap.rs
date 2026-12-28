@@ -23,11 +23,7 @@ impl Lightmap {
         let width = level_width * 20 + 300;
         let height = level_height * 20 + 300;
         Self {
-            image: Image8 {
-                width,
-                height,
-                data: vec![255; width * height].into_boxed_slice(),
-            },
+            image: Image8::filled(width, height, 255),
         }
     }
 
@@ -92,7 +88,7 @@ impl Lightmap {
     }
 
     pub fn pixels(&self) -> &[u8] {
-        &self.image.data
+        self.image.pixels()
     }
 
     fn blit_centered(mut self, source: &[u8], source_width: usize, source_height: usize) -> Self {
@@ -111,8 +107,7 @@ impl Lightmap {
                 if !(0..dst_width as isize).contains(&dx) {
                     continue;
                 }
-                self.image.data[dy as usize * dst_width + dx as usize] =
-                    source[y * source_width + x];
+                self.image.set_pixel(dx as i32, dy as i32, source[y * source_width + x]);
             }
         }
         self

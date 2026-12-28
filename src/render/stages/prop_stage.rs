@@ -1,5 +1,5 @@
 mod geometry;
-mod model;
+mod structs;
 
 mod decal;
 mod fez_tree;
@@ -19,11 +19,11 @@ use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::IVec2;
 
-pub(crate) use model::GeneratedProp;
+pub(crate) use structs::GeneratedProp;
 
 use crate::geometry::quad_center;
 use geometry::{seed_for_prop, should_render};
-use model::{PropCtx, PropDrawItem, RopeInstance, RopeState};
+use structs::{PropCtx, PropDrawItem, RopeInstance, RopeState};
 
 /// Shared prop-rendering engine used by both prop phases.
 pub(super) struct PropStage<'a> {

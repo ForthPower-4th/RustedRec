@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{IVec2, Vec2, tile_center};
-use crate::image_util::{Image8, ImageRGB, LRect, blend_channel, quantize_555};
+use crate::image_util::{ImageRGB, LRect};
 use crate::level::{GeoType, Level};
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
@@ -58,44 +58,6 @@ pub(super) fn give_ground_pos(
         point.y -= (middle.x - point.x) - 5.0;
     }
     point
-}
-
-fn gradient_rect_with_blend(
-    target: &mut Image8,
-    source: &ImageRGB,
-    source_rect: LRect,
-    dest_rect: LRect,
-    white_blend: f32,
-) {
-    let sw = source_rect.r - source_rect.l;
-    let sh = source_rect.b - source_rect.t;
-    let dw = dest_rect.r - dest_rect.l;
-    let dh = dest_rect.b - dest_rect.t;
-    if sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0 {
-        return;
-    }
-    for y in dest_rect.t.max(0)..dest_rect.b.min(target.height as i32) {
-        let sy = source_rect.t
-            + (((y - dest_rect.t) as f32 + 0.5) * sh as f32 / dh as f32).floor() as i32;
-        if sy < 0 || sy >= source.height as i32 {
-            continue;
-        }
-        for x in dest_rect.l.max(0)..dest_rect.r.min(target.width as i32) {
-            let sx = source_rect.l
-                + (((x - dest_rect.l) as f32 + 0.5) * sw as f32 / dw as f32).floor() as i32;
-            if sx < 0 || sx >= source.width as i32 {
-                continue;
-            }
-            let source_value = source.data[sy as usize * source.width + sx as usize].r as i32;
-            let mut value = source_value;
-            if white_blend < 1.0 {
-                value = blend_channel(255, source_value, white_blend);
-            }
-            let index = y as usize * target.width + x as usize;
-            let existing = target.data[index] as i32;
-            target.data[index] = quantize_555(value.min(existing).clamp(0, 255) as u8);
-        }
-    }
 }
 
 /// Copy an RGB mask/graphic into a gradient layer using C#'s `ink:39`
@@ -162,7 +124,7 @@ fn copy_gradient_asset_rect_bleed(
     } else {
         &mut frames.gradient_b[depth.min(29)]
     };
-    gradient_rect_with_blend(target, source, source_rect, dest_rect, 1.0);
+    target.paint_gradient_rect_blend(dest_rect, source, source_rect, 1.0);
     if zbleed > 0.0 {
         for offset in 1..=bleed {
             for neighbor in [depth as i32 - offset, depth as i32 + offset] {
@@ -172,11 +134,10 @@ fn copy_gradient_asset_rect_bleed(
                 } else {
                     &mut frames.gradient_b[neighbor]
                 };
-                gradient_rect_with_blend(
-                    target,
+                target.paint_gradient_rect_blend(
+                    dest_rect,
                     source,
                     source_rect,
-                    dest_rect,
                     zbleed.min(1.0),
                 );
             }

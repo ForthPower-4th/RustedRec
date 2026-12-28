@@ -1,6 +1,5 @@
 use crate::image_util::LRect;
-use crate::render::image::Ink;
-use crate::render::stages::prop_stage::model::PropCtx;
+use crate::render::stages::prop_stage::structs::PropCtx;
 use crate::geometry::Vec2;
 
 use super::quad_points;
@@ -34,7 +33,7 @@ fn draw_pipe(
     camera: Vec2,
     spec: PipeSpec,
 ) {
-    let Some(image) = ctx.level_on_render.load_asset(spec.image) else {
+    let Some(image) = ctx.level_on_render.load_member(spec.image) else {
         return;
     };
     let quad = quad_points(
@@ -55,12 +54,11 @@ fn draw_pipe(
                 r: spec.first.left + spec.first.width,
                 b: (a + 1) * spec.first.height,
             };
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 depth,
                 image.as_ref(),
                 quad,
                 source,
-                Ink::BackgroundTransparent,
                 None,
             );
         } else {
@@ -85,12 +83,11 @@ fn draw_pipe(
                 r: spec.second.left + spec.second.width,
                 b: (a + 1) * spec.second.height,
             };
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 depth,
                 image.as_ref(),
                 quad,
                 source,
-                Ink::BackgroundTransparent,
                 None,
             );
         } else {
@@ -105,7 +102,7 @@ fn draw_pipe(
             midpoint + Vec2::new(5.0, 5.0),
             midpoint + Vec2::new(-5.0, 5.0),
         ];
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_transparent(
             dp,
             image.as_ref(),
             quad,
@@ -115,7 +112,6 @@ fn draw_pipe(
                 r: 90,
                 b: 10,
             },
-            Ink::BackgroundTransparent,
             None,
         );
     }

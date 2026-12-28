@@ -5,7 +5,7 @@ use crate::image_util::LRect;
 use crate::render::rng::Rng;
 use crate::geometry::Vec2;
 
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 /// Draw the image-driven SimpleDecal/VariedDecal prop families.
 pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()> {

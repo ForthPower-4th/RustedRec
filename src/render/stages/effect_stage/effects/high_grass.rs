@@ -57,7 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_high_grass(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("highGrassGraf")
+                .load_member("highGrassGraf")
                 .ok_or_else(|| anyhow::anyhow!("highGrassGraf asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_high_grass(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("highGrassGrad3")
+                    .load_member("highGrassGrad3")
                     .ok_or_else(|| anyhow::anyhow!("highGrassGrad3 asset missing"))?;
                 if flip {
                     frames.paint_root_effect_color_quad(

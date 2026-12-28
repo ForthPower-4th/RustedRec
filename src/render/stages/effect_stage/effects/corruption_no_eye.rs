@@ -3,7 +3,6 @@ use anyhow::Result;
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{LRect, Vec2, grid_pos, lerp_f32, tile_center};
 use crate::image_util::ColorRGB;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -103,12 +102,11 @@ pub(in crate::render::stages::effect_stage) fn render_corruption_no_eye(
                         r: (startpos.x + rad).round() as i32,
                         b: (startpos.y + rad).round() as i32,
                     };
-                    frames.paint_layer_copy(
+                    frames.paint_layer_transparent(
                         depth as usize,
                         bulb.as_ref(),
                         source_rect,
                         dest_rect,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                 }

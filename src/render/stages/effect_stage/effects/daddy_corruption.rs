@@ -5,7 +5,6 @@ use crate::geometry::{
     grid_pos, lerp_f32, lingo_integer, rotate_to_quad, tile_center, LRect, Vec2,
 };
 use crate::image_util::ColorRGB;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -121,12 +120,11 @@ pub(in crate::render::stages::effect_stage) fn render_daddy_corruption(
                         r: (start_pos.x + rad).round() as i32,
                         b: (start_pos.y + rad).round() as i32,
                     };
-                    frames.paint_layer_copy(
+                    frames.paint_layer_transparent(
                         layer_depth as usize,
                         daddy_bulb.as_ref(),
                         source_rect,
                         dest_rect,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                 }
@@ -173,12 +171,11 @@ pub(in crate::render::stages::effect_stage) fn render_daddy_corruption(
         );
 
         for d in 0..=1 {
-            frames.paint_layer_quad_copy(
+            frames.paint_layer_quad_transparent(
                 (dp + d) as usize,
                 daddy_bulb.as_ref(),
                 quad,
                 bulb_source_rect,
-                Ink::BackgroundTransparent,
                 Some(ColorRGB::WHITE),
             );
         }
@@ -188,12 +185,11 @@ pub(in crate::render::stages::effect_stage) fn render_daddy_corruption(
         let eye_roll = rng.random(2);
         let amount_roll = rng.random(100);
         if eye_roll == 1 && amount_roll as f32 > amount {
-            frames.paint_layer_quad_copy(
+            frames.paint_layer_quad_transparent(
                 (dp + 2) as usize,
                 daddy_bulb.as_ref(),
                 quad,
                 bulb_source_rect,
-                Ink::BackgroundTransparent,
                 Some(ColorRGB::new(255, 0, 0)),
             );
         } else {
@@ -202,12 +198,11 @@ pub(in crate::render::stages::effect_stage) fn render_daddy_corruption(
             } else {
                 ColorRGB::new(0, 255, 255)
             };
-            frames.paint_layer_quad_copy(
+            frames.paint_layer_quad_transparent(
                 (dp + 2) as usize,
                 daddy_bulb.as_ref(),
                 quad,
                 bulb_source_rect,
-                Ink::BackgroundTransparent,
                 Some(bulb_color),
             );
 

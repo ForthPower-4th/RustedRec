@@ -35,7 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_reeds(
                     b: 201,
                 };
                 let source = level_on_render
-                    .load_asset("reedsGraf2")
+                    .load_member("reedsGraf2")
                     .ok_or_else(|| anyhow::anyhow!("reedsGraf2 asset missing"))?;
 
                 if flip {
@@ -49,7 +49,7 @@ pub(in crate::render::stages::effect_stage) fn render_reeds(
                     );
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("reedsGrad2")
+                            .load_member("reedsGrad2")
                             .ok_or_else(|| anyhow::anyhow!("reedsGrad2 asset missing"))?;
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
@@ -65,7 +65,7 @@ pub(in crate::render::stages::effect_stage) fn render_reeds(
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("reedsGrad2")
+                            .load_member("reedsGrad2")
                             .ok_or_else(|| anyhow::anyhow!("reedsGrad2 asset missing"))?;
                         copy_gradient_asset_rect(
                             frames,

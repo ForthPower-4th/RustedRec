@@ -2,18 +2,17 @@ use anyhow::Result;
 
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::level::{GeoType, LevelObject};
-use crate::render::image::Ink;
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
 use crate::geometry::tile_center;
 use crate::geometry::{IVec2, Vec2};
-
+//return value BlackGoo_overlay will be utilized during LightStage
 pub(in crate::render::stages::effect_stage) fn render_black_goo(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
-) -> Result<()> {
+) -> Result<ImageRGB> {
     let mut green_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
     let mut red_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
     let level = context.level_on_render.level;
@@ -131,25 +130,22 @@ pub(in crate::render::stages::effect_stage) fn render_black_goo(
         r: 2000,
         b: 1200,
     };
-    frames.paint_layer_copy(
+    frames.paint_layer_transparent(
         0,
         &green_overlay,
         full,
         full,
-        Ink::BackgroundTransparent,
         Some(ColorRGB::new(0, 255, 0)),
     );
-    frames.paint_layer_copy(
+    frames.paint_layer_transparent(
         0,
         &red_overlay,
         full,
         full,
-        Ink::BackgroundTransparent,
         Some(ColorRGB::new(255, 0, 0)),
     );
     // The C# effect resets `blackOutImg1` but deliberately leaves
     // `blackOutImg2` alive so `renderLightStart` can use it as a blocker in
     // the active-light mask and as layer-0 decal input.
-    frames.black_goo_overlay = Some(red_overlay);
-    Ok(())
+    Ok(red_overlay)
 }

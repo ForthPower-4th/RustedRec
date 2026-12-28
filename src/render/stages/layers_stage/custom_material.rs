@@ -4,7 +4,6 @@
 use std::collections::HashSet;
 
 use crate::database;
-use crate::database::loader;
 use crate::database::material_database::{
     MaterialInfo, MaterialPattern, MaterialTexture, PatternVariant,
 };
@@ -12,6 +11,7 @@ use crate::database::tile_database::Tile;
 use crate::geometry::{IVec2, TILE_SIZE, Vec2, slope_triangle};
 use crate::image_util::{ColorRGB, Image8, ImageRGB, LRect};
 use crate::level::{CustomValue, GeoType, Level};
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::seed;
 use crate::render::stages::structs::{LAYER_COUNT, LayerFrames};
@@ -24,33 +24,9 @@ fn erase_slope(image: &mut ImageRGB, geo: i32, dest: LRect) {
     }
 }
 
-fn fill_triangle_u8(image: &mut Image8, a: Vec2, b: Vec2, c: Vec2, value: u8) {
-    let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-    if area.abs() <= f32::EPSILON {
-        return;
-    }
-    let min_x = a.x.min(b.x).min(c.x).floor() as i32;
-    let min_y = a.y.min(b.y).min(c.y).floor() as i32;
-    let max_x = a.x.max(b.x).max(c.x).ceil() as i32;
-    let max_y = a.y.max(b.y).max(c.y).ceil() as i32;
-    for y in min_y.max(0)..max_y.min(image.height as i32) {
-        for x in min_x.max(0)..max_x.min(image.width as i32) {
-            let p = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
-            let e0 = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-            let e1 = (c.x - b.x) * (p.y - b.y) - (c.y - b.y) * (p.x - b.x);
-            let e2 = (a.x - c.x) * (p.y - c.y) - (a.y - c.y) * (p.x - c.x);
-            if (e0 >= 0.0 && e1 >= 0.0 && e2 >= 0.0)
-                || (e0 <= 0.0 && e1 <= 0.0 && e2 <= 0.0)
-            {
-                image.data[y as usize * image.width + x as usize] = value;
-            }
-        }
-    }
-}
-
 fn erase_slope_gray(image: &mut Image8, geo: i32, dest: LRect) {
     if let Some((a, b, c)) = slope_triangle(geo, dest) {
-        fill_triangle_u8(image, a, b, c, 255);
+        image.fill_triangle(a, b, c, 255);
     }
 }
 
@@ -166,15 +142,16 @@ fn draw_texture(
     layer: usize,
     items: &[DrawItem],
     info: &MaterialInfo,
+    assets: &mut AssetStore
 ) -> bool {
     let Some(texture) = &info.texture else {
         return false;
     };
     let texture_name = format!("{}Texture", info.name);
-    if !loader().has_member(&texture_name) {
+    if !assets.has_member(&texture_name) {
         return false;
     }
-    let image = loader().load_member(&texture_name);
+    let image = assets.load_member(&texture_name);
     let size_w = texture.sz.x as i32;
     let size_h = texture.sz.y as i32;
     if size_w <= 0 || size_h <= 0 {
@@ -203,7 +180,7 @@ fn draw_texture(
         if geo == 6 && !texture_on_floor {
             continue;
         }
-        let dest = crate::image_util::LRect {
+        let dest = LRect {
             l: item.q as i32 * tile_size,
             t: item.c as i32 * tile_size,
             r: (item.q as i32 + 1) * tile_size,
@@ -263,11 +240,12 @@ fn draw_block(
     info: &MaterialInfo,
     block: &MaterialTexture,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> bool {
-    if !loader().has_member(&info.name) {
+    if !assets.has_member(&info.name) {
         return false;
     }
-    let image = loader().load_member(&info.name);
+    let image = assets.load_member(&info.name);
     let repeat_l: &[usize] = if block.repeat_l.is_empty() {
         &[1]
     } else {
@@ -425,12 +403,13 @@ fn draw_slopes(
     info: &MaterialInfo,
     slope: &MaterialTexture,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> bool {
     let name = format!("{}Slopes", info.name);
-    if !loader().has_member(&name) {
+    if !assets.has_member(&name) {
         return false;
     }
-    let image = loader().load_member(&name);
+    let image = assets.load_member(&name);
     let repeat_l: &[usize] = if slope.repeat_l.is_empty() {
         &[1]
     } else {
@@ -518,12 +497,13 @@ fn draw_floor(
     info: &MaterialInfo,
     floor: &MaterialTexture,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> bool {
     let name = format!("{}Floor", info.name);
-    if !loader().has_member(&name) {
+    if !assets.has_member(&name) {
         return false;
     }
-    let image = loader().load_member(&name);
+    let image = assets.load_member(&name);
     let repeat_l: &[usize] = if floor.repeat_l.is_empty() {
         &[1]
     } else {
@@ -587,6 +567,7 @@ pub(super) fn draw_unified(
     info: &MaterialInfo,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> anyhow::Result<bool> {
     if let Some(pattern) = &info.pattern {
         draw_pattern(
@@ -599,20 +580,21 @@ pub(super) fn draw_unified(
             pattern,
             camera_tile_pos,
             rng,
+            assets,
         )?;
         return Ok(true);
     }
-    let drew_texture = draw_texture(frames, level, layer, items, info);
+    let drew_texture = draw_texture(frames, level, layer, items, info, assets);
     let drew_block = match &info.block {
-        Some(block) => draw_block(frames, level, layer, items, info, block, rng),
+        Some(block) => draw_block(frames, level, layer, items, info, block, rng, assets),
         None => false,
     };
     let drew_slope = match &info.slope {
-        Some(slope) => draw_slopes(frames, level, layer, items, info, slope, rng),
+        Some(slope) => draw_slopes(frames, level, layer, items, info, slope, rng, assets),
         None => false,
     };
     let drew_floor = match &info.floor {
-        Some(floor) => draw_floor(frames, level, layer, items, info, floor, rng),
+        Some(floor) => draw_floor(frames, level, layer, items, info, floor, rng, assets),
         None => false,
     };
     Ok(drew_texture || drew_block || drew_slope || drew_floor)
@@ -635,6 +617,7 @@ fn draw_pattern(
     pattern: &MaterialPattern,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> anyhow::Result<()> {
     let width = level.get_width();
     let height = level.get_height();
@@ -771,6 +754,7 @@ fn draw_pattern(
                     camera_tile_pos,
                     &occupy,
                     rng,
+                    assets
                 )?;
 
                 // Slope corners become a later slope fill, mirroring
@@ -829,6 +813,7 @@ fn draw_pattern(
                     camera_tile_pos,
                     &[],
                     rng,
+                    assets
                 )?;
             }
         }
@@ -858,6 +843,7 @@ fn draw_pattern(
                     camera_tile_pos,
                     &[],
                     rng,
+                    assets
                 )?;
             }
             deleted.insert(tl_pos);
@@ -898,6 +884,7 @@ fn draw_pattern(
                 camera_tile_pos,
                 &occupy,
                 rng,
+                assets
             )?;
             for occ in occupy {
                 deleted.insert(tl_pos + occ);
@@ -941,6 +928,7 @@ fn draw_pattern_tile(
     camera_tile_pos: IVec2,
     occupy: &[IVec2],
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> anyhow::Result<()> {
     let depth = pattern_depth_offset(level, layer, tile_pos, occupy)
         + pattern_chaos_offset(level, layer, tile_pos, rng);
@@ -959,7 +947,7 @@ fn draw_pattern_tile(
         ay: tile_pos.y as usize,
         tile: Some(tile),
     };
-    let image = loader().load_tile_asset(tile);
+    let image = assets.load_member(tile.name.as_str());
     draw_tile_image(
         frames,
         Some(front),
@@ -968,7 +956,7 @@ fn draw_pattern_tile(
         item,
         layer,
         camera_tile_pos,
-        rng,
+        rng, assets,
         depth_offset,
     )
 }
@@ -1139,6 +1127,8 @@ fn pattern_region_seed(tile_seed: u32, width: usize, layer: usize, region: IVec2
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::render::do_render::AssetStore;
+    use std::sync::Arc;
 
     fn one_pixel_black() -> ImageRGB {
         ImageRGB::filled(1, 1, ColorRGB::BLACK)
@@ -1174,9 +1164,9 @@ mod tests {
         );
 
         assert!(frames.any_decals);
-        assert_eq!(frames.decals[0].data[0], ColorRGB::BLACK);
-        assert_eq!(frames.gradient_a[0].data[0], 255);
-        assert_eq!(frames.gradient_b[0].data[0], 255);
+        assert_eq!(frames.decals[0].pixels()[0], ColorRGB::BLACK);
+        assert_eq!(frames.gradient_a[0].pixels()[0], 255);
+        assert_eq!(frames.gradient_b[0].pixels()[0], 255);
     }
 
     #[test]
@@ -1202,8 +1192,8 @@ mod tests {
         // `colored` still sets the global decal flag in C#, even when an
         // effect-color tag selects the gradient path instead of the decal path.
         assert!(frames.any_decals);
-        assert_eq!(frames.decals[0].data[0], ColorRGB::WHITE);
-        assert_eq!(frames.gradient_a[0].data[0], 0);
-        assert_eq!(frames.gradient_b[0].data[0], 0);
+        assert_eq!(frames.decals[0].pixels()[0], ColorRGB::WHITE);
+        assert_eq!(frames.gradient_a[0].pixels()[0], 0);
+        assert_eq!(frames.gradient_b[0].pixels()[0], 0);
     }
 }

@@ -1,9 +1,8 @@
 use crate::image_util::LRect;
-use crate::render::image::Ink;
 use crate::geometry::Vec2;
 
 use crate::geometry;
-use super::super::model::PropCtx;
+use super::super::structs::PropCtx;
 
 /// C# `renderBigChainSegment`: Big Chain / Chunky Chain.
 pub(super) fn draw(
@@ -31,10 +30,10 @@ pub(super) fn draw(
     );
     let highlight = geometry::shift_quad(draw_box, Vec2::new(-2.0, -2.0));
 
-    let Some(image) = ctx.level_on_render.load_asset("bigChainGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("bigChainGraf") else {
         return;
     };
-    let highlight_image = ctx.level_on_render.load_asset("bigChainGrafHighLight");
+    let highlight_image = ctx.level_on_render.load_member("bigChainGrafHighLight");
     let thick_sprite_width = 40;
     let thin_sprite_width = 14;
 
@@ -50,21 +49,19 @@ pub(super) fn draw(
             },
             b: 1 + (graphic_layer + 1) * 100,
         };
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_transparent(
             depth,
             image.as_ref(),
             draw_box,
             source,
-            Ink::BackgroundTransparent,
             None,
         );
         if let Some(highlight_image) = highlight_image.as_ref() {
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 depth,
                 highlight_image.as_ref(),
                 highlight,
                 source,
-                Ink::BackgroundTransparent,
                 None,
             );
         }
@@ -81,21 +78,19 @@ pub(super) fn draw(
             },
             b: 1 + (reverse_layer + 1) * 100,
         };
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_transparent(
             reverse_depth,
             image.as_ref(),
             draw_box,
             reverse_source,
-            Ink::BackgroundTransparent,
             None,
         );
         if let Some(highlight_image) = highlight_image.as_ref() {
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 reverse_depth,
                 highlight_image.as_ref(),
                 highlight,
                 reverse_source,
-                Ink::BackgroundTransparent,
                 None,
             );
         }

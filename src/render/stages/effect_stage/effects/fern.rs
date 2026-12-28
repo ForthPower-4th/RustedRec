@@ -58,7 +58,7 @@ pub(in crate::render::stages::effect_stage) fn render_fern(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("fernGraf")
+                .load_member("fernGraf")
                 .ok_or_else(|| anyhow::anyhow!("fernGraf asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -75,7 +75,7 @@ pub(in crate::render::stages::effect_stage) fn render_fern(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("fernGrad")
+                    .load_member("fernGrad")
                     .ok_or_else(|| anyhow::anyhow!("fernGrad asset missing"))?;
                 let gradient_point = depth_pnt(point, depth as i32 - 5);
                 let gradient_rect =

@@ -55,7 +55,7 @@ pub(in crate::render::stages::effect_stage) fn render_og_grass(
                     b: 50,
                 };
                 let source = level_on_render
-                    .load_asset("grassoggraf")
+                    .load_member("grassoggraf")
                     .ok_or_else(|| anyhow::anyhow!("grassoggraf asset missing"))?;
                 if flip {
                     let quad = rect.vert_flip_quad();
@@ -68,7 +68,7 @@ pub(in crate::render::stages::effect_stage) fn render_og_grass(
                     );
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("RootGrassGrad")
+                            .load_member("RootGrassGrad")
                             .ok_or_else(|| anyhow::anyhow!("RootGrassGrad asset missing"))?;
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
@@ -84,7 +84,7 @@ pub(in crate::render::stages::effect_stage) fn render_og_grass(
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("RootGrassGrad")
+                            .load_member("RootGrassGrad")
                             .ok_or_else(|| anyhow::anyhow!("RootGrassGrad asset missing"))?;
                         copy_gradient_asset_rect(
                             frames,

@@ -1,7 +1,6 @@
 use crate::image_util::{ImageRGB, LRect};
-use crate::render::image::Ink;
 use crate::geometry;
-use crate::render::stages::prop_stage::model::PropCtx;
+use crate::render::stages::prop_stage::structs::PropCtx;
 use crate::render::stages::prop_stage::standard::bevel;
 use crate::geometry::Vec2;
 
@@ -16,14 +15,13 @@ fn paint_chain_pair(
     source: LRect,
 ) {
     ctx.frames
-        .paint_layer_quad_copy(depth, image, quad, source, Ink::BackgroundTransparent, None);
+        .paint_layer_quad_transparent(depth, image, quad, source, None);
     if let Some(highlight) = highlight {
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_transparent(
             depth,
             highlight,
             geometry::shift_quad(quad, Vec2::new(-2.0, -2.0)),
             source,
-            Ink::BackgroundTransparent,
             None,
         );
     }
@@ -89,12 +87,11 @@ fn render_beveled_image(
         r: width,
         b: height,
     };
-    ctx.frames.paint_layer_copy(
+    ctx.frames.paint_layer_transparent(
         depth,
         &processed,
         full,
         dest,
-        Ink::BackgroundTransparent,
         None,
     );
 }
@@ -127,8 +124,8 @@ fn draw_large_chain(
     } else {
         ("largeChainGraf2", "largeChainGraf2HighLight")
     };
-    let image = ctx.level_on_render.load_asset(image_name);
-    let highlight = ctx.level_on_render.load_asset(highlight_name);
+    let image = ctx.level_on_render.load_member(image_name);
+    let highlight = ctx.level_on_render.load_member(highlight_name);
     if let Some(image) = image {
         for a in 0..=5 {
             let source = LRect {
@@ -184,8 +181,8 @@ fn draw_bike_chain(
 ) {
     let bolt_name = format!("{}Bolt", prefix);
     let segment_name = format!("{}Segment", prefix);
-    let bolt = ctx.level_on_render.load_asset(&bolt_name);
-    let segment = ctx.level_on_render.load_asset(&segment_name);
+    let bolt = ctx.level_on_render.load_member(&bolt_name);
+    let segment = ctx.level_on_render.load_member(&segment_name);
     let dr = geometry::move_to_point(pos, last_pos, 1.0);
     let pnt_a = last_pos + dr * width;
     let pnt_b = pos - dr * width;
@@ -230,12 +227,11 @@ fn draw_bike_chain(
                 ],
                 camera,
             );
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 pst_dp,
                 bolt,
                 quad,
                 bolt_source,
-                Ink::BackgroundTransparent,
                 Some(GREEN),
             );
         }
@@ -258,12 +254,11 @@ fn draw_bike_chain(
     };
     for bevel_depth in bevel_depths {
         render_beveled_image(ctx, segment.as_ref(), depth_for(bevel_depth), past_qd, 1);
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_transparent(
             depth_for(bevel_depth + 1),
             segment.as_ref(),
             past_qd,
             source,
-            Ink::BackgroundTransparent,
             Some(GREEN),
         );
     }

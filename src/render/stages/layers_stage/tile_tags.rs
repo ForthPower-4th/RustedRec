@@ -1,4 +1,4 @@
-use crate::database::loader;
+use crate::render::do_render::AssetStore;
 use crate::database::tile_database::Tile;
 use crate::image_util::{ColorRGB, Image8, ImageRGB};
 use crate::render::rng::Rng;
@@ -16,11 +16,12 @@ pub(super) fn draw(
     c: usize,
     tile: &Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     if tile.tags.is_empty() {
         return;
     }
-    let big_sign_gradient = loader().load_member("bigSignGradient");
+    let big_sign_gradient = assets.load_member("bigSignGradient");
     let LayerFrames {
         layers,
         gradient_a,
@@ -39,7 +40,7 @@ pub(super) fn draw(
                     c,
                     tag == "Big Sign B",
                     big_sign_gradient.as_ref(),
-                    rng,
+                    rng, assets
                 );
             } else {
                 draw_big_sign(
@@ -51,7 +52,7 @@ pub(super) fn draw(
                     c,
                     tag == "Big Sign B",
                     big_sign_gradient.as_ref(),
-                    rng,
+                    rng, assets
                 );
             }
             continue;
@@ -92,7 +93,7 @@ pub(super) fn draw(
             _ => continue,
         };
         let selected = rng.random(14);
-        let source = loader().load_member(member);
+        let source = assets.load_member(member);
         let middle = geometry::tile_center(Vec2::new(q as f32, c as f32));
         if front {
             if let Some(front_img) = front_img.as_deref_mut() {
@@ -182,9 +183,10 @@ fn draw_big_sign(
     is_b: bool,
     big_sign_gradient: &ImageRGB,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
-    let signs1 = loader().load_member("bigSigns1");
-    let signs2 = loader().load_member("bigSigns2");
+    let signs1 = assets.load_member("bigSigns1");
+    let signs2 = assets.load_member("bigSigns2");
     let rnd1 = rng.random(20);
     let rnd2 = rng.random(20);
     let rnd3 = rng.random(14);

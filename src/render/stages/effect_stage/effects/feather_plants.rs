@@ -88,7 +88,7 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
                             quad = flip_quad_h(quad);
                         }
                         let source = level_on_render
-                            .load_asset("FeatherPlantGraf")
+                            .load_member("FeatherPlantGraf")
                             .ok_or_else(|| {
                                 anyhow::anyhow!("FeatherPlantGraf asset missing")
                             })?;
@@ -101,7 +101,7 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
                         );
                         if gradient_layer < 2 {
                             let gradient = level_on_render
-                                .load_asset("FeatherPlantGrad")
+                                .load_member("FeatherPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("FeatherPlantGrad asset missing")
                                 })?;

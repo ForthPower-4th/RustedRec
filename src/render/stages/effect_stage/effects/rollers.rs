@@ -6,7 +6,6 @@ use crate::geometry::{
 };
 use crate::image_util::ColorRGB;
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -45,12 +44,11 @@ pub(in crate::render::stages::effect_stage) fn render_rollers(
         frames.paint_layer_quad(used, pxl.as_ref(), quad, pxl.rect(), Some(color));
     };
     let paint_dot_seed = |frames: &mut LayerFrames, seedlr: i32, rect: LRect| {
-        frames.paint_layer_copy(
+        frames.paint_layer_transparent(
             seedlr,
             rust_dot.as_ref(),
             rust_dot.rect(),
             rect,
-            Ink::BackgroundTransparent,
             Some(color),
         );
         if gradient_layer < 2 {

@@ -3,7 +3,6 @@ use anyhow::{anyhow, Result};
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{grid_pos, tile_center, Vec2, LRect};
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -84,12 +83,11 @@ pub(in crate::render::stages::effect_stage) fn render_growers(
         let mut queued_stems: Vec<LRect> = Vec::new();
 
         if !require_in_bounds {
-            frames.paint_layer_copy(
+            frames.paint_layer_transparent(
                 d as usize,
                 flowerhead.as_ref(),
                 flowerhead.rect(),
                 start_quad,
-                Ink::BackgroundTransparent,
                 Some(color),
             );
         }
@@ -105,12 +103,11 @@ pub(in crate::render::stages::effect_stage) fn render_growers(
             if require_in_bounds {
                 queued_stems.push(stem);
             } else {
-                frames.paint_layer_copy(
+                frames.paint_layer_opaque(
                     d as usize,
                     pxl.as_ref(),
                     pxl.rect(),
                     stem,
-                    Ink::Copy,
                     Some(color),
                 );
             }
@@ -128,21 +125,19 @@ pub(in crate::render::stages::effect_stage) fn render_growers(
 
         if require_in_bounds {
             for stem in queued_stems {
-                frames.paint_layer_copy(
+                frames.paint_layer_opaque(
                     d as usize,
                     pxl.as_ref(),
                     pxl.rect(),
                     stem,
-                    Ink::Copy,
                     Some(color),
                 );
             }
-            frames.paint_layer_copy(
+            frames.paint_layer_transparent(
                 d as usize,
                 flowerhead.as_ref(),
                 flowerhead.rect(),
                 start_quad,
-                Ink::BackgroundTransparent,
                 Some(color),
             );
         }

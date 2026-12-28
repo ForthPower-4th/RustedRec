@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use crate::database;
 use crate::diagnostics;
-use crate::render::do_render::render_all_cameras_from_data_with_name;
+use crate::render::do_render::render_all_cameras_from_data;
 
 #[derive(Debug, Parser)]
 #[command(
@@ -107,7 +107,7 @@ pub fn run() -> Result<()> {
         .file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or("render");
-    let (images, txt) = render_all_cameras_from_data_with_name(&data, lightmap, stem)?;
+    let (images, txt) = render_all_cameras_from_data(&data, lightmap, stem.to_owned())?;
 
     let output_dir = match cli.output {
         Some(path) => path,

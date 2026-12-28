@@ -1,7 +1,6 @@
 //! Ceramic material render types.
 
 use crate::database::effects_database::EffectLayerMode;
-use crate::database::loader;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{CustomValue, GeoType, Level};
 use crate::render::rng::Rng;
@@ -9,7 +8,7 @@ use crate::render::seed;
 use crate::geometry;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2};
-
+use crate::render::do_render::AssetStore;
 use super::DrawItem;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -90,6 +89,7 @@ fn draw_cracks(
     do_color: bool,
     chaos: f32,
     rng: &mut Rng,
+    _assets: &AssetStore,
     clr: ColorRGB,
 ) {
     let threshold = chaos * chaos * chaos * 100.0;
@@ -166,6 +166,7 @@ fn paint_tile(
     do_color: bool,
     chaos: f32,
     rng: &mut Rng,
+    assets : &mut AssetStore,
     clr: ColorRGB,
 ) {
     if chaos != 0.0 {
@@ -207,7 +208,7 @@ fn paint_tile(
     } else {
         silhouette_name.clone()
     };
-    let base_image = loader().load_member(&base_name);
+    let base_image = assets.load_member(&base_name);
     let source = LRect {
         l: 0,
         t: 0,
@@ -229,7 +230,7 @@ fn paint_tile(
         let quad = dest.rotated_quad(-90.0512 + f * 0.01);
         frames.paint_layer_quad(layer * 10, base_image.as_ref(), quad, source, base_color);
         if variant == CeramicVariant::Default && do_color {
-            let silhouette = loader().load_member(&silhouette_name);
+            let silhouette = assets.load_member(&silhouette_name);
             let silhouette_source = LRect {
                 l: 0,
                 t: 0,
@@ -247,7 +248,7 @@ fn paint_tile(
     } else {
         frames.paint_layer(layer * 10, base_image.as_ref(), source, dest, base_color);
         if variant == CeramicVariant::Default && do_color {
-            let silhouette = loader().load_member(&silhouette_name);
+            let silhouette = assets.load_member(&silhouette_name);
             let silhouette_source = LRect {
                 l: 0,
                 t: 0,
@@ -270,7 +271,7 @@ fn paint_tile(
         } else {
             format!("ceramicTileSilh2{suffix}")
         };
-        let gradient_image = loader().load_member(&gradient_name);
+        let gradient_image = assets.load_member(&gradient_name);
         let gradient_source = LRect {
             l: 0,
             t: 0,
@@ -305,6 +306,7 @@ pub(super) fn draw(
     material_fixes: bool,
     variant: CeramicVariant,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -371,7 +373,7 @@ pub(super) fn draw(
     };
 
     if platform {
-        let image = loader().load_member("ceramicTileSilhCPFL");
+        let image = assets.load_member("ceramicTileSilhCPFL");
         let dest = LRect {
             l: cx - 10 + i32::from(left),
             t: cy - 10 + i32::from(top),
@@ -384,7 +386,7 @@ pub(super) fn draw(
                 .layer_mut(layer, depth)
                 .paint(image.as_ref(), source, dest, Some(mask_color));
         }
-        let image = loader().load_member("ceramicTileSocketFL");
+        let image = assets.load_member("ceramicTileSocketFL");
         let source = image.rect();
         frames.paint_layer(
             layer * 10 + 1,
@@ -408,7 +410,7 @@ pub(super) fn draw(
                 variant,
                 do_color,
                 chaos,
-                rng,
+                rng, assets,
                 clr,
             );
         }
@@ -422,7 +424,7 @@ pub(super) fn draw(
                 variant,
                 do_color,
                 chaos,
-                rng,
+                rng, assets,
                 clr,
             );
         }
@@ -436,7 +438,7 @@ pub(super) fn draw(
                 variant,
                 do_color,
                 chaos,
-                rng,
+                rng, assets,
                 clr,
             );
         }
@@ -444,9 +446,7 @@ pub(super) fn draw(
         let dy = rng.random(13) as f32 - 7.0;
         let scale = chaos * chaos * chaos * rng.random(100) as f32 * 0.01;
         let pos = center + Vec2::new(dx, dy) * scale;
-        paint_tile(
-            frames, layer, pos, "", true, variant, do_color, chaos, rng, clr,
-        );
+        paint_tile(frames, layer, pos, "", true, variant, do_color, chaos, rng, assets, clr);
         return;
     }
 
@@ -468,7 +468,7 @@ pub(super) fn draw(
             );
         }
     } else {
-        let image = loader().load_member(&name("ceramicTileSilhCP"));
+        let image = assets.load_member(&name("ceramicTileSilhCP"));
         let dest = LRect {
             l: cx - 10 + i32::from(left),
             t: cy - 10 + i32::from(top),
@@ -483,7 +483,7 @@ pub(super) fn draw(
         }
     }
 
-    let socket = loader().load_member(&name("ceramicTileSocket"));
+    let socket = assets.load_member(&name("ceramicTileSocket"));
     let source = LRect {
         l: 0,
         t: 0,
@@ -514,7 +514,7 @@ pub(super) fn draw(
             variant,
             do_color,
             chaos,
-            rng,
+            rng, assets,
             clr,
         );
     }
@@ -528,7 +528,7 @@ pub(super) fn draw(
             variant,
             do_color,
             chaos,
-            rng,
+            rng, assets,
             clr,
         );
     }
@@ -542,7 +542,7 @@ pub(super) fn draw(
             variant,
             do_color,
             chaos,
-            rng,
+            rng, assets,
             clr,
         );
     }
@@ -556,7 +556,7 @@ pub(super) fn draw(
             variant,
             do_color,
             chaos,
-            rng,
+            rng, assets,
             clr,
         );
     }
@@ -566,6 +566,6 @@ pub(super) fn draw(
     let scale = chaos * chaos * chaos * rng.random(100) as f32 * 0.01;
     let pos = center + Vec2::new(dx, dy) * scale;
     paint_tile(
-        frames, layer, pos, suffix, false, variant, do_color, chaos, rng, clr,
+        frames, layer, pos, suffix, false, variant, do_color, chaos, rng, assets, clr
     );
 }

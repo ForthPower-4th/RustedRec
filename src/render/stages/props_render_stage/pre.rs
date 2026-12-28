@@ -1,11 +1,11 @@
 use anyhow::Result;
 
+use crate::geometry::{IVec2, UVec2};
 use crate::render::do_render::LevelOnRender;
 use crate::render::rng::Rng;
-use crate::render::solid_matrix::SolidMatrix;
 use crate::render::stages::prop_stage::{GeneratedProp, PropStage};
 use crate::render::stages::structs::LayerFrames;
-use crate::geometry::IVec2;
+use crate::render::stages::structs::SolidMatrix;
 
 use super::super::effect_stage::EffectsStage;
 
@@ -13,7 +13,7 @@ pub struct PropsPreStage {
     pub(in crate::render::stages) layers: LayerFrames,
     pub(in crate::render::stages) generated_props: Vec<GeneratedProp>,
     pub(in crate::render::stages) camera_tile_pos: IVec2,
-    pub(in crate::render::stages) camera_pixel_pos: IVec2,
+    pub(in crate::render::stages) camera_pixel_pos: UVec2,
     pub(in crate::render::stages) camera_index: usize,
     pub(in crate::render::stages) solid_matrix: SolidMatrix,
 }

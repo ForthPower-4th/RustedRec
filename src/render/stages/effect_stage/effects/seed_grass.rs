@@ -42,7 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_seed_grass(
                     angle,
                 );
                 let source = level_on_render
-                    .load_asset("seedGrassGraf")
+                    .load_member("seedGrassGraf")
                     .ok_or_else(|| anyhow::anyhow!("seedGrassGraf asset missing"))?;
                 frames.paint_layer_quad(
                     depth,
@@ -53,7 +53,7 @@ pub(in crate::render::stages::effect_stage) fn render_seed_grass(
                 );
                 if gradient_layer < 2 {
                     let gradient = level_on_render
-                        .load_asset("seedGrassGrad")
+                        .load_member("seedGrassGrad")
                         .ok_or_else(|| anyhow::anyhow!("seedGrassGrad asset missing"))?;
                     frames.paint_effect_color_quad(
                         gradient_layer == 0,

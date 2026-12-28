@@ -111,11 +111,11 @@ pub(super) fn erosion_rgb_patch(image: &ImageRGB, rect: LRect) -> ImageRGB {
     let mut patch = ImageRGB::filled(4, 4, ColorRGB::WHITE);
     for y in 0..4 {
         for x in 0..4 {
-            patch.data[y * 4 + x] = image.get_or_white(rect.l + x as i32, rect.t + y as i32);
+            patch.set_pixel(x, y, image.get_or_white(rect.l + x, rect.t + y));
         }
     }
-    for index in [0, 3, 12, 15] {
-        patch.data[index] = ColorRGB::WHITE;
+    for (x, y) in [(0, 0), (3, 0), (0, 3), (3, 3)] {
+        patch.set_pixel(x, y, ColorRGB::WHITE);
     }
     patch
 }
@@ -125,13 +125,13 @@ pub(super) fn erosion_gradient_patch(image: &Image8, rect: LRect) -> ImageRGB {
     for y in 0..4 {
         for x in 0..4 {
             let value = image
-                .get_pixel(rect.l + x as i32, rect.t + y as i32)
+                .get_pixel(rect.l + x, rect.t + y)
                 .unwrap_or(255);
-            patch.data[y * 4 + x] = ColorRGB::new(value, value, value);
+            patch.set_pixel(x, y, ColorRGB::new(value, value, value));
         }
     }
-    for index in [0, 3, 12, 15] {
-        patch.data[index] = ColorRGB::WHITE;
+    for (x, y) in [(0, 0), (3, 0), (0, 3), (3, 3)] {
+        patch.set_pixel(x, y, ColorRGB::WHITE);
     }
     patch
 }

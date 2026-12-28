@@ -21,12 +21,12 @@ pub(in crate::render::stages::effect_stage) fn render_cacti(
         let level = context.level_on_render.level;
         let solid_matrix = context.solid_matrix;
         let circle = level_on_render
-            .load_asset("bigCircle")
+            .load_member("bigCircle")
             .ok_or_else(|| anyhow::anyhow!("bigCircle asset missing"))?;
         let soft_brush = if gradient_layer < 2 {
             Some(
                 level_on_render
-                    .load_asset("softBrush1")
+                    .load_member("softBrush1")
                     .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
             )
         } else {

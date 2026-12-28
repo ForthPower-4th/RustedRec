@@ -1,14 +1,14 @@
 //! Dense pipe and random pipe material render types.
 
-use crate::database::loader;
+use crate::geometry;
+use crate::geometry::{IVec2, Vec2};
 use crate::image_util::LRect;
 use crate::level::{GeoType, Level};
-use crate::render::solid_matrix::SolidMatrix;
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::seed;
-use crate::geometry;
 use crate::render::stages::structs::LayerFrames;
-use crate::geometry::{IVec2, Vec2};
+use crate::render::stages::structs::SolidMatrix;
 
 use super::DrawItem;
 
@@ -83,6 +83,7 @@ pub(super) fn draw_dense_pipes(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -100,7 +101,7 @@ pub(super) fn draw_dense_pipes(
     }
     let end = layer as i32 * 10 + 9;
     let image_name = image_for_dense(mat);
-    let image = loader().load_member(&image_name);
+    let image = assets.load_member(&image_name);
     let dest = LRect {
         l: pos.x as i32 - 20,
         t: pos.y as i32 - 20,
@@ -244,6 +245,7 @@ pub(super) fn draw_random_pipes(
     item: DrawItem,
     mat: &str,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -255,7 +257,7 @@ pub(super) fn draw_random_pipes(
     let rng = &mut *scope;
     let cell = level.get_level_cell(layer, item.ax, item.ay);
     let pos = geometry::tile_center(Vec2::new(item.q as f32, item.c as f32));
-    let image = loader().load_member(&format!("{mat}Image2"));
+    let image = assets.load_member(&format!("{mat}Image2"));
     let dest = LRect {
         l: pos.x as i32 - 10,
         t: pos.y as i32 - 10,

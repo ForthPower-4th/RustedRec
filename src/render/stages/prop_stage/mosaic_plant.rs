@@ -7,7 +7,7 @@ use crate::geometry::{
     Vec2, distance_f64_pair, look_at_point, quad_around_fix, quad_center,
 };
 
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()> {
     let Some(PropTypeInfo::PropMosaicPlant {
@@ -19,10 +19,10 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
     else {
         return Ok(());
     };
-    let Some(pixel) = ctx.level_on_render.load_asset("pxl") else {
+    let Some(pixel) = ctx.level_on_render.load_member("pxl") else {
         return Ok(());
     };
-    let Some(leaf) = ctx.level_on_render.load_asset("mosaicLeafGraf") else {
+    let Some(leaf) = ctx.level_on_render.load_member("mosaicLeafGraf") else {
         return Ok(());
     };
     let (effect_letter, leaf_color) = match effect_color {
@@ -89,7 +89,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
             distance_f64_pair(start64, (leaf_x, leaf_y)).round() as f32,
         ) / 2.0;
         let quad = quad_around_fix(middle, stem_size, look_at_point(leaf_point, start_point));
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_opaque(
             layer + 1,
             pixel.as_ref(),
             quad,
@@ -99,7 +99,6 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
                 r: 1,
                 b: 1,
             },
-            crate::render::image::Ink::Copy,
             Some(ColorRGB::RED),
         );
         let leaf_quad = quad_around_fix(

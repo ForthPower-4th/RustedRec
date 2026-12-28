@@ -28,7 +28,7 @@ pub(super) fn for_each_effect_tile(
                 visit_strength(
                     context,
                     effect,
-                    IVec2::new(column, row),
+                    IVec2::new(column as i32, row as i32),
                     &mut visit,
                 )?;
             }

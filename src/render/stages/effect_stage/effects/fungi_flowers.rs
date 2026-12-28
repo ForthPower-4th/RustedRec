@@ -3,7 +3,6 @@ use anyhow::Result;
 use crate::database::effects_database::EffectLayerMode;
 use crate::image_util::LRect;
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
@@ -66,24 +65,22 @@ pub(in crate::render::stages::effect_stage) fn render_fungi_flowers(
                     b: 160,
                 };
                 let source = level_on_render
-                    .load_asset("fungiFlowersGraf")
+                    .load_member("fungiFlowersGraf")
                     .ok_or_else(|| anyhow::anyhow!("fungiFlowersGraf asset missing"))?;
                 if flip {
-                    frames.paint_layer_quad_copy(
+                    frames.paint_layer_quad_transparent(
                         depth,
                         source.as_ref(),
                         rect.vert_flip_quad(),
                         source_rect,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                 } else {
-                    frames.paint_layer_copy(
+                    frames.paint_layer_transparent(
                         depth,
                         source.as_ref(),
                         source_rect,
                         rect,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                 }

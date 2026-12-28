@@ -3,7 +3,7 @@ use anyhow::Result;
 use crate::database::prop_database::PropInit;
 use crate::image_util::ColorRGB;
 use crate::geometry;
-use crate::render::stages::prop_stage::model::{PropCtx, PropDrawItem};
+use crate::render::stages::prop_stage::structs::{PropCtx, PropDrawItem};
 use crate::geometry::Vec2;
 
 mod chains;

@@ -5,7 +5,6 @@ use crate::geometry::{
     give_dir_for_90_degr_to_line, grid_pos, move_to_point, tile_center, Vec2,
 };
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -87,12 +86,11 @@ pub(in crate::render::stages::effect_stage) fn render_colored_hang_roots(
                     if require_in_bounds {
                         quads.push(qd);
                     } else {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             pxl.as_ref(),
                             qd,
                             pxl.rect(),
-                            Ink::Copy,
                             Some(color),
                         );
                         if gradient_layer < 2 {
@@ -120,12 +118,11 @@ pub(in crate::render::stages::effect_stage) fn render_colored_hang_roots(
 
                 if require_in_bounds {
                     for qdd in quads {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             pxl.as_ref(),
                             qdd,
                             pxl.rect(),
-                            Ink::Copy,
                             Some(color),
                         );
                         if gradient_layer < 2 {

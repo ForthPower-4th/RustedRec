@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use crate::database;
-use crate::database::loader;
+use crate::render::do_render::AssetStore;
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::level::Level;
 use crate::render::rng::Rng;
@@ -27,8 +27,8 @@ fn uses_tiny_signs(level: &Level) -> bool {
     false
 }
 
-fn generate(rng: &mut Rng) -> ImageRGB {
-    let tiny_signs = loader().load_member("tinySigns");
+fn generate(rng: &mut Rng, assets: &AssetStore) -> ImageRGB {
+    let tiny_signs = assets.load_member("tinySigns");
     let mut image = ImageRGB::filled(200, 200, ColorRGB::new(0, 255, 0));
     let mut language = 2i32;
     let red_offsets = [(-1, -1), (-1, 0), (0, -1)];
@@ -113,9 +113,9 @@ fn generate(rng: &mut Rng) -> ImageRGB {
     image
 }
 
-pub(super) fn maybe_generate(level: &Level, rng: &mut Rng) {
+pub(super) fn maybe_generate(level: &Level, rng: &mut Rng, assets: &AssetStore) {
     if uses_tiny_signs(level) {
-        let image = generate(rng);
-        loader().set_member_override("Tiny SignsTexture", Arc::new(image));
+        let image = generate(rng, assets);
+        assets.set_member_override("Tiny SignsTexture", Arc::new(image));
     }
 }

@@ -4,7 +4,6 @@ use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{Vec2, tile_center};
 use crate::image_util::LRect;
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -54,24 +53,22 @@ pub(in crate::render::stages::effect_stage) fn render_lighthouse_flowers(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("lightHouseFlowersGraf")
+                .load_member("lightHouseFlowersGraf")
                 .ok_or_else(|| anyhow::anyhow!("lightHouseFlowersGraf asset missing"))?;
             if flip {
-                frames.paint_layer_quad_copy(
+                frames.paint_layer_quad_transparent(
                     depth,
                     source.as_ref(),
                     rect.vert_flip_quad(),
                     source_rect,
-                    Ink::BackgroundTransparent,
                     None,
                 );
             } else {
-                frames.paint_layer_copy(
+                frames.paint_layer_transparent(
                     depth,
                     source.as_ref(),
                     source_rect,
                     rect,
-                    Ink::BackgroundTransparent,
                     None,
                 );
             }

@@ -9,7 +9,7 @@ use crate::render::rng::Rng;
 use crate::render::seed;
 use crate::render::stages::structs::{LayerFrames, RENDER_COLS, RENDER_ROWS};
 use crate::geometry::{IVec2, UVec2};
-
+use crate::render::do_render::AssetStore;
 use super::tiles;
 
 /// Port of C# `renderTileMaterial` for the Random Machines material. The whole
@@ -22,6 +22,7 @@ pub(super) fn draw_group(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let width = level.get_width();
     let height = level.get_height();
@@ -93,7 +94,7 @@ pub(super) fn draw_group(
                                 camera_tile_pos,
                                 IVec2::new(point.x as i32, point.y as i32),
                                 tile,
-                                rng,
+                                rng, assets
                             )?;
                         }
                     }
@@ -227,7 +228,7 @@ pub(super) fn draw_group(
                         camera_tile_pos,
                         IVec2::new(root.x as i32, root.y as i32),
                         tile,
-                        rng,
+                        rng, assets
                     )?;
                 }
                 for cell in required_cells {

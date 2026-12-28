@@ -36,7 +36,7 @@ pub(in crate::render::stages::effect_stage) fn render_seed_pods(
                 };
                 let quad = flip.then(|| rect.vert_flip_quad());
                 let source = level_on_render
-                    .load_asset("SeedPodsGraf")
+                    .load_member("SeedPodsGraf")
                     .ok_or_else(|| anyhow::anyhow!("SeedPodsGraf asset missing"))?;
                 if let Some(quad) = quad {
                     frames.paint_layer_quad(
@@ -48,7 +48,7 @@ pub(in crate::render::stages::effect_stage) fn render_seed_pods(
                     );
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("SeedPodsGrad")
+                            .load_member("SeedPodsGrad")
                             .ok_or_else(|| anyhow::anyhow!("SeedPodsGrad asset missing"))?;
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
@@ -64,7 +64,7 @@ pub(in crate::render::stages::effect_stage) fn render_seed_pods(
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("SeedPodsGrad")
+                            .load_member("SeedPodsGrad")
                             .ok_or_else(|| anyhow::anyhow!("SeedPodsGrad asset missing"))?;
                         copy_gradient_asset_rect(
                             frames,

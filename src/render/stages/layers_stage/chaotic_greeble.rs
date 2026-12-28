@@ -9,7 +9,7 @@ use crate::level::{GeoType, Level};
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, UVec2};
-
+use crate::render::do_render::AssetStore;
 use super::tiles;
 
 pub(super) fn draw(
@@ -19,6 +19,7 @@ pub(super) fn draw(
     items: &[super::DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut remaining: Vec<UVec2> = items
         .iter()
@@ -110,7 +111,7 @@ pub(super) fn draw(
                 camera_tile_pos,
                 IVec2::new(root.x as i32, root.y as i32),
                 tile,
-                rng,
+                rng, assets
             )?;
             for cell in required {
                 available.remove(&cell);

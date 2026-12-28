@@ -3,7 +3,6 @@
 use anyhow::Result;
 
 use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
-use crate::database::loader;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{GeoType, Level};
 use crate::render::rng::Rng;
@@ -11,7 +10,7 @@ use crate::render::seed;
 use crate::geometry;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2};
-
+use crate::render::do_render::AssetStore;
 use super::{DrawItem, material_open, pipe};
 
 const DIRS: [(i32, i32); 4] = [(-1, 0), (0, -1), (1, 0), (0, 1)];
@@ -42,8 +41,9 @@ pub(super) fn draw_pipe_material(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
-    pipe::draw_pipe_type_tile(frames, level, layer, item, mat, material_fixes, rng)
+    pipe::draw_pipe_type_tile(frames, level, layer, item, mat, material_fixes, rng, assets)
 }
 
 fn rect_from_sheet(h: i32, v: i32, member_size: i32) -> LRect {
@@ -64,6 +64,7 @@ pub(super) fn draw_rock_type(
     mat: &str,
     tr_bool: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -122,7 +123,7 @@ pub(super) fn draw_rock_type(
         return Ok(());
     }
 
-    let image = loader().load_member("rockTiles");
+    let image = assets.load_member("rockTiles");
     let dest = item.cell_rect(10);
     let start = if tr_bool { 1 } else { 0 };
     let v = 2 + 2 * (rng.random(16) - 1);
@@ -173,6 +174,7 @@ pub(super) fn draw_rough_rock(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -198,7 +200,7 @@ pub(super) fn draw_rough_rock(
     if distance < 5 {
         match mat {
             "Rough Rock" => {
-                draw_rock_type(frames, level, layer, item, "Rocks", true, rng)?;
+                draw_rock_type(frames, level, layer, item, "Rocks", true, rng, assets)?;
             }
             "Sandy Dirt" => {
                 draw_pipe_material(
@@ -208,7 +210,7 @@ pub(super) fn draw_rough_rock(
                     item,
                     "Sandy Dirt",
                     material_fixes,
-                    rng,
+                    rng, assets
                 )?;
                 distance += 1;
             }
@@ -220,7 +222,7 @@ pub(super) fn draw_rough_rock(
         return Ok(());
     }
 
-    let image = loader().load_member(image_name);
+    let image = assets.load_member(image_name);
     let center = geometry::tile_center(Vec2::new(item.q as f32, item.c as f32));
     let base = 0usize;
     if rng.random(5) <= distance {
@@ -333,6 +335,7 @@ pub(super) fn draw_ridge(
     layer: usize,
     item: DrawItem,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -350,7 +353,7 @@ pub(super) fn draw_ridge(
     if distance == 1 {
         frames.paint_layer(
             layer * 10 + 2,
-            loader().load_member("ridgeBase").as_ref(),
+            assets.load_member("ridgeBase").as_ref(),
             LRect {
                 l: 0,
                 t: 0,
@@ -366,7 +369,7 @@ pub(super) fn draw_ridge(
             None,
         );
     }
-    let image = loader().load_member("ridgeRocks");
+    let image = assets.load_member("ridgeRocks");
     if rng.random(5) <= distance {
         let var = rng.random(30);
         let rct = LRect::around(center, Vec2::new(30.0, 30.0));
@@ -415,11 +418,13 @@ pub(super) fn draw_wv(
     layer: usize,
     item: DrawItem,
     mat: &str,
+    assets: &mut AssetStore
+
 ) {
     let cell = level.get_level_cell(layer, item.ax, item.ay);
     let geo = cell.geo as i32;
     let pos = geometry::tile_center(Vec2::new(item.q as f32, item.c as f32));
-    let image = loader().load_member(&format!("{mat}WVTile"));
+    let image = assets.load_member(&format!("{mat}WVTile"));
     let x_pos = (geo - 1) * 20;
     let dest = LRect {
         l: pos.x as i32 - 10,

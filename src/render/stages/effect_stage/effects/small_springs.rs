@@ -57,7 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("smallSpringsGraf")
+                .load_member("smallSpringsGraf")
                 .ok_or_else(|| anyhow::anyhow!("smallSpringsGraf asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("smallSpringsGrad")
+                    .load_member("smallSpringsGrad")
                     .ok_or_else(|| anyhow::anyhow!("smallSpringsGrad asset missing"))?;
                 if flip {
                     frames.paint_root_effect_color_quad(

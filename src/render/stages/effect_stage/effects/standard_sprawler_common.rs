@@ -345,7 +345,7 @@ fn subtract_rect_from_quad(quad: [Vec2; 4], rect: LRect) -> [Vec2; 4] {
 /// Rebuild the shared `softbrush2` scratch image: C# fills it white, then
 /// blends `softBrush1` over it at `blend_percent`.
 fn refresh_softbrush(scratch: &mut ImageRGB, brush: &ImageRGB, blend_percent: f32) {
-    scratch.data.fill(ColorRGB::WHITE);
+    scratch.fill(ColorRGB::WHITE);
     if scratch.width == 0 || scratch.height == 0 || brush.width == 0 || brush.height == 0 {
         return;
     }
@@ -358,13 +358,12 @@ fn refresh_softbrush(scratch: &mut ImageRGB, brush: &ImageRGB, blend_percent: f3
         let sy = (((y as f32 + 0.5) * sh as f32 / dh as f32).floor() as i32).clamp(0, sh - 1);
         for x in 0..dw {
             let sx = (((x as f32 + 0.5) * sw as f32 / dw as f32).floor() as i32).clamp(0, sw - 1);
-            let source = brush.data[sy as usize * sw as usize + sx as usize];
-            let dest = scratch.data[y as usize * dw as usize + x as usize];
+            let source = brush.pixels()[sy as usize * sw as usize + sx as usize];
+            let dest = scratch.pixels()[y as usize * dw as usize + x as usize];
             let r = (source.r as f32 * blend + dest.r as f32 * (1.0 - blend)) as i32;
             let g = (source.g as f32 * blend + dest.g as f32 * (1.0 - blend)) as i32;
             let b = (source.b as f32 * blend + dest.b as f32 * (1.0 - blend)) as i32;
-            scratch.data[y as usize * dw as usize + x as usize] =
-                ColorRGB::new(r as u8, g as u8, b as u8);
+            scratch.set_pixel(x, y, ColorRGB::new(r as u8, g as u8, b as u8));
         }
     }
 }

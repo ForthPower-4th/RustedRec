@@ -8,7 +8,7 @@ use crate::geometry::{
     tile_origin,
 };
 
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 struct FezArt {
     leaf: Option<std::sync::Arc<ImageRGB>>,
@@ -39,9 +39,9 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
         PropEffectColor::Dead => None,
     };
     let art = FezArt {
-        leaf: ctx.level_on_render.load_asset("fezTreeGraf"),
-        gradient: ctx.level_on_render.load_asset("fezTreeGrad"),
-        lumpy: ctx.level_on_render.load_asset("lumpyCircle"),
+        leaf: ctx.level_on_render.load_member("fezTreeGraf"),
+        gradient: ctx.level_on_render.load_member("fezTreeGrad"),
+        lumpy: ctx.level_on_render.load_member("lumpyCircle"),
     };
     draw_fez_tree_at_position(
         ctx,

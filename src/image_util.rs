@@ -3,6 +3,7 @@ use std::io::BufReader;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use rayon::prelude::*;
 pub(crate) use crate::geometry::{LRect, Vec2};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -26,6 +27,8 @@ impl ColorRGB {
     }
 }
 
+/// Dense row-major image. The pixel buffer itself is private: read it through
+/// [`Image::pixels`] and update it through the mutation methods on this type.
 #[derive(Clone)]
 pub struct Image<T>
 where
@@ -33,7 +36,7 @@ where
 {
     pub width: usize,
     pub height: usize,
-    pub data: Box<[T]>,
+    data: Box<[T]>,
 }
 
 impl<T> Image<T>
@@ -52,9 +55,68 @@ where
     pub fn rect(&self) -> LRect {
         LRect::from_size(self.width, self.height)
     }
+
+    /// Whether every pixel equals `value`. Used to skip warp/light passes that
+    /// would only rewrite an already-empty image.
+    pub fn is_all(&self, value: T) -> bool
+    where
+        T: PartialEq,
+    {
+        self.data.iter().all(|pixel| *pixel == value)
+    }
+
+    /// Read-only view of the row-major pixel buffer.
+    #[inline]
+    pub fn pixels(&self) -> &[T] {
+        &self.data
+    }
+
+    /// Mutable view of the row-major pixel buffer for the central blit kernels.
+    /// Prefer the bulk helpers on `Image` for ordinary code.
+    #[inline]
+    pub(crate) fn pixels_mut(&mut self) -> &mut [T] {
+        &mut self.data
+    }
 }
 
 impl<T: Copy> Image<T> {
+    #[inline]
+    pub fn fill(&mut self, value: T) {
+        self.data.fill(value);
+    }
+
+    /// Copy a rectangular region from another image of the same pixel type.
+    pub fn copy_rect_from(
+        &mut self,
+        dest_x: usize,
+        dest_y: usize,
+        source: &Image<T>,
+        source_x: usize,
+        source_y: usize,
+        width: usize,
+        height: usize,
+    ) {
+        if dest_x >= self.width
+            || dest_y >= self.height
+            || source_x >= source.width
+            || source_y >= source.height
+        {
+            return;
+        }
+        let width = width
+            .min(self.width - dest_x)
+            .min(source.width - source_x);
+        let height = height
+            .min(self.height - dest_y)
+            .min(source.height - source_y);
+        for row in 0..height {
+            let dst_start = (dest_y + row) * self.width + dest_x;
+            let src_start = (source_y + row) * source.width + source_x;
+            self.data[dst_start..dst_start + width]
+                .copy_from_slice(&source.data[src_start..src_start + width]);
+        }
+    }
+
     pub fn fill_rect(&mut self, x: i32, y: i32, width: usize, height: usize, value: T) {
         let x0 = x.max(0) as usize;
         let y0 = y.max(0) as usize;
@@ -79,6 +141,7 @@ impl<T: Copy> Image<T> {
         );
     }
 
+    #[inline]
     pub fn get_pixel(&self, x: i32, y: i32) -> Option<T> {
         if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
             return None;
@@ -86,11 +149,37 @@ impl<T: Copy> Image<T> {
         Some(self.data[y as usize * self.width + x as usize])
     }
 
-    pub fn set_pixel(&mut self, x: i32, y: i32, value: T) {
+    /// Crate-internal single-pixel write. Prefer the bulk helpers above when
+    /// they fit; this remains for algorithms that genuinely visit pixels one
+    /// at a time.
+    #[inline]
+    pub(crate) fn set_pixel(&mut self, x: i32, y: i32, value: T) {
         if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
             return;
         }
         self.data[y as usize * self.width + x as usize] = value;
+    }
+
+    pub fn fill_triangle(&mut self, a: Vec2, b: Vec2, c: Vec2, color: T) {
+        let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if area.abs() < f32::EPSILON {
+            return;
+        }
+        let min_x = a.x.min(b.x).min(c.x).floor() as i32;
+        let min_y = a.y.min(b.y).min(c.y).floor() as i32;
+        let max_x = a.x.max(b.x).max(c.x).ceil() as i32;
+        let max_y = a.y.max(b.y).max(c.y).ceil() as i32;
+        for y in min_y.max(0)..max_y.min(self.height as i32) {
+            for x in min_x.max(0)..max_x.min(self.width as i32) {
+                let p = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
+                let e0 = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+                let e1 = (c.x - b.x) * (p.y - b.y) - (c.y - b.y) * (p.x - b.x);
+                let e2 = (a.x - c.x) * (p.y - c.y) - (a.y - c.y) * (p.x - c.x);
+                if (e0 >= 0.0 && e1 >= 0.0 && e2 >= 0.0) || (e0 <= 0.0 && e1 <= 0.0 && e2 <= 0.0) {
+                    self.data[y as usize * self.width + x as usize] = color;
+                }
+            }
+        }
     }
 }
 
@@ -109,13 +198,6 @@ impl Image<bool> {
             return true;
         }
         self.data[y as usize * self.width + x as usize]
-    }
-
-    pub fn set(&mut self, x: i32, y: i32, white: bool) {
-        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 {
-            return;
-        }
-        self.data[y as usize * self.width + x as usize] = white;
     }
 
     pub fn invert(&self) -> Self {
@@ -147,6 +229,48 @@ impl Image<bool> {
             image.invert()
         } else {
             image.clone()
+        }
+    }
+
+    /// Rebuild this image as the white/non-white silhouette of `image`.
+    /// Reusing a destination avoids allocating and copying a full-size mask on
+    /// every depth layer.
+    pub fn silhouette32_into(&mut self, image: &ImageRGB, inverted: bool) {
+        debug_assert_eq!((self.width, self.height), (image.width, image.height));
+        for (dst, pixel) in self.data.iter_mut().zip(image.data.iter()) {
+            *dst = (*pixel == ColorRGB::WHITE) != inverted;
+        }
+    }
+
+    /// Parallel version of `silhouette32_into` used by the multithreaded light
+    /// benchmark. The produced image is identical.
+    pub fn silhouette32_into_par(&mut self, image: &ImageRGB, inverted: bool) {
+        debug_assert_eq!((self.width, self.height), (image.width, image.height));
+        self.data
+            .par_iter_mut()
+            .zip(image.data.par_iter())
+            .for_each(|(dst, pixel)| {
+                *dst = (*pixel == ColorRGB::WHITE) != inverted;
+            });
+    }
+
+    /// Parallel version of `silhouette1_into` for the multithreaded light
+    /// benchmark. The produced image is identical.
+    pub fn silhouette1_into_par(&mut self, image: &Image1, inverted: bool) {
+        debug_assert_eq!((self.width, self.height), (image.width, image.height));
+        self.data
+            .par_iter_mut()
+            .zip(image.data.par_iter())
+            .for_each(|(dst, src)| {
+                *dst = *src != inverted;
+            });
+    }
+
+    /// Rebuild this image as the (optionally inverted) copy of a 1-bit mask.
+    pub fn silhouette1_into(&mut self, image: &Image1, inverted: bool) {
+        debug_assert_eq!((self.width, self.height), (image.width, image.height));
+        for (dst, src) in self.data.iter_mut().zip(image.data.iter()) {
+            *dst = *src != inverted;
         }
     }
 
@@ -187,15 +311,17 @@ impl Image<ColorRGB> {
         let y0 = y.max(0) as usize;
         let x1 = (x + width).min(self.width as i32).max(0) as usize;
         let y1 = (y + height).min(self.height as i32).max(0) as usize;
+        let rhs_r = rhs.r as f32 * blend;
+        let rhs_g = rhs.g as f32 * blend;
+        let rhs_b = rhs.b as f32 * blend;
+        let inv = 1.0 - blend;
         for py in y0..y1 {
-            for px in x0..x1 {
-                let index = py * self.width + px;
-                let dst = self.data[index];
-                self.data[index] = ColorRGB::new(
-                    blend_channel(rhs.r as i32, dst.r as i32, blend) as u8,
-                    blend_channel(rhs.g as i32, dst.g as i32, blend) as u8,
-                    blend_channel(rhs.b as i32, dst.b as i32, blend) as u8,
-                );
+            let row_start = py * self.width;
+            let row = &mut self.data[row_start + x0..row_start + x1];
+            for pixel in row {
+                pixel.r = (rhs_r + pixel.r as f32 * inv) as i32 as u8;
+                pixel.g = (rhs_g + pixel.g as f32 * inv) as i32 as u8;
+                pixel.b = (rhs_b + pixel.b as f32 * inv) as i32 as u8;
             }
         }
     }
@@ -216,6 +342,12 @@ impl Image<ColorRGB> {
 
     /// C# `LingoImage.Trimmed`: remove all-white borders around a bitmap.
     pub fn trimmed(&self) -> Self {
+        self.clone().into_trimmed()
+    }
+
+    /// Consuming variant of [`Self::trimmed`]. Assets are usually already
+    /// trimmed, so this returns the original buffer instead of cloning it.
+    pub fn into_trimmed(self) -> Self {
         let mut min_x = usize::MAX;
         let mut min_y = usize::MAX;
         let mut max_x = 0usize;
@@ -236,7 +368,7 @@ impl Image<ColorRGB> {
             return Self::filled(1, 1, ColorRGB::WHITE);
         }
         if min_x == 0 && min_y == 0 && max_x == self.width && max_y == self.height {
-            return self.clone();
+            return self;
         }
 
         let width = max_x - min_x;
@@ -292,6 +424,40 @@ impl Image<ColorRGB> {
         if src_w <= 0 || src_h <= 0 || dst_w <= 0 || dst_h <= 0 {
             return;
         }
+        if src_w == dst_w && src_h == dst_h {
+            // Same-size blits are pure integer translations. Avoid the
+            // per-pixel float sampling used by the scaled path.
+            if let Some((dl, dt, dr, db, sx0, sy0)) = equal_size_region(
+                self.width,
+                self.height,
+                source.width,
+                source.height,
+                dest_rect,
+                source_rect,
+            ) {
+                let len = dr - dl;
+                for y in 0..db - dt {
+                    let src_start = (sy0 + y) * source.width + sx0;
+                    let dst_start = (dt + y) * self.width + dl;
+                    let src_row = &source.data[src_start..src_start + len];
+                    let dst_row = &mut self.data[dst_start..dst_start + len];
+                    for (dst, src) in dst_row.iter_mut().zip(src_row) {
+                        if *src == ColorRGB::WHITE {
+                            continue;
+                        }
+                        *dst = match color {
+                            Some(c) => ColorRGB::new(
+                                src.r.saturating_add(c.r),
+                                src.g.saturating_add(c.g),
+                                src.b.saturating_add(c.b),
+                            ),
+                            None => *src,
+                        };
+                    }
+                }
+            }
+            return;
+        }
         let dl = dest_rect.l.max(0);
         let dt = dest_rect.t.max(0);
         let dr = dest_rect.r.min(self.width as i32);
@@ -322,28 +488,6 @@ impl Image<ColorRGB> {
                     None => pixel,
                 };
                 self.data[y as usize * self.width + x as usize] = pixel;
-            }
-        }
-    }
-
-    pub fn fill_triangle(&mut self, a: Vec2, b: Vec2, c: Vec2, color: ColorRGB) {
-        let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-        if area.abs() < f32::EPSILON {
-            return;
-        }
-        let min_x = a.x.min(b.x).min(c.x).floor() as i32;
-        let min_y = a.y.min(b.y).min(c.y).floor() as i32;
-        let max_x = a.x.max(b.x).max(c.x).ceil() as i32;
-        let max_y = a.y.max(b.y).max(c.y).ceil() as i32;
-        for y in min_y.max(0)..max_y.min(self.height as i32) {
-            for x in min_x.max(0)..max_x.min(self.width as i32) {
-                let p = Vec2::new(x as f32 + 0.5, y as f32 + 0.5);
-                let e0 = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-                let e1 = (c.x - b.x) * (p.y - b.y) - (c.y - b.y) * (p.x - b.x);
-                let e2 = (a.x - c.x) * (p.y - c.y) - (a.y - c.y) * (p.x - c.x);
-                if (e0 >= 0.0 && e1 >= 0.0 && e2 >= 0.0) || (e0 <= 0.0 && e1 <= 0.0 && e2 <= 0.0) {
-                    self.data[y as usize * self.width + x as usize] = color;
-                }
             }
         }
     }
@@ -413,11 +557,50 @@ impl Image<u8> {
     }
 
     pub fn paint_gradient_rect(&mut self, dest_rect: LRect, source: &ImageRGB, source_rect: LRect) {
+        self.paint_gradient_rect_blend(dest_rect, source, source_rect, 1.0);
+    }
+
+    /// Gradient copy with a configurable white blend. `1.0` keeps the source
+    /// red channel unchanged; smaller values pull it toward white. This is the
+    /// single implementation behind the per-effect gradient helpers.
+    pub fn paint_gradient_rect_blend(
+        &mut self,
+        dest_rect: LRect,
+        source: &ImageRGB,
+        source_rect: LRect,
+        white_blend: f32,
+    ) {
         let src_w = source_rect.r - source_rect.l;
         let src_h = source_rect.b - source_rect.t;
         let dst_w = dest_rect.r - dest_rect.l;
         let dst_h = dest_rect.b - dest_rect.t;
         if src_w <= 0 || src_h <= 0 || dst_w <= 0 || dst_h <= 0 {
+            return;
+        }
+        if src_w == dst_w && src_h == dst_h {
+            if let Some((dl, dt, dr, db, sx0, sy0)) = equal_size_region(
+                self.width,
+                self.height,
+                source.width,
+                source.height,
+                dest_rect,
+                source_rect,
+            ) {
+                let len = dr - dl;
+                for y in 0..db - dt {
+                    let src_start = (sy0 + y) * source.width + sx0;
+                    let dst_start = (dt + y) * self.width + dl;
+                    let src_row = &source.data[src_start..src_start + len];
+                    let dst_row = &mut self.data[dst_start..dst_start + len];
+                    for (dst, src) in dst_row.iter_mut().zip(src_row) {
+                        let mut value = src.r as i32;
+                        if white_blend < 1.0 {
+                            value = blend_channel(255, value, white_blend);
+                        }
+                        *dst = quantize_555(value.min(*dst as i32).clamp(0, 255) as u8);
+                    }
+                }
+            }
             return;
         }
         let dl = dest_rect.l.max(0);
@@ -438,13 +621,67 @@ impl Image<u8> {
                     continue;
                 }
                 let source_color = source.data[sy as usize * source.width + sx as usize];
+                let mut value = source_color.r as i32;
+                if white_blend < 1.0 {
+                    value = blend_channel(255, value, white_blend);
+                }
                 let index = y as usize * self.width + x as usize;
-                self.data[index] = quantize_555(source_color.r.min(self.data[index]));
+                self.data[index] = quantize_555(value.min(self.data[index] as i32).clamp(0, 255) as u8);
             }
         }
     }
 }
 
+/// Intersect a same-size source/destination rect pair with both images and
+/// return the clipped destination bounds plus the first source coordinates.
+///
+/// The blit kernels use this for the common "copy a rect to an equal-size
+/// rect" case, which is an integer translation and needs no sampling.
+pub(crate) fn equal_size_region(
+    dst_width: usize,
+    dst_height: usize,
+    src_width: usize,
+    src_height: usize,
+    dest_rect: LRect,
+    source_rect: LRect,
+) -> Option<(usize, usize, usize, usize, usize, usize)> {
+    if dest_rect.r - dest_rect.l != source_rect.r - source_rect.l
+        || dest_rect.b - dest_rect.t != source_rect.b - source_rect.t
+    {
+        return None;
+    }
+    let left = dest_rect
+        .l
+        .max(0)
+        .max(dest_rect.l.saturating_sub(source_rect.l));
+    let right = dest_rect
+        .r
+        .min(dst_width as i32)
+        .min(dest_rect.l - source_rect.l + src_width as i32);
+    let top = dest_rect
+        .t
+        .max(0)
+        .max(dest_rect.t.saturating_sub(source_rect.t));
+    let bottom = dest_rect
+        .b
+        .min(dst_height as i32)
+        .min(dest_rect.t - source_rect.t + src_height as i32);
+    if left >= right || top >= bottom {
+        return None;
+    }
+    let sx = source_rect.l + (left - dest_rect.l);
+    let sy = source_rect.t + (top - dest_rect.t);
+    Some((
+        left as usize,
+        top as usize,
+        right as usize,
+        bottom as usize,
+        sx as usize,
+        sy as usize,
+    ))
+}
+
+#[inline]
 pub(crate) fn inv_bilinear(
     point: Vec2,
     a: Vec2,
@@ -461,14 +698,15 @@ pub(crate) fn inv_bilinear(
     let v1 = -2.0 * c / (b + rad);
     let e1 = point - a - k5 * v1;
     let u1 = e1.dot(e1) / (k4 + k1 * v1).dot(e1);
+    if (u1 - 0.5).abs().max((v1 - 0.5).abs()) <= 0.5 {
+        return Vec2::new(u1, v1);
+    }
+    // The second root is only needed when the first falls outside the unit
+    // square, which is rare for the mild deformations used by level cameras.
     let v2 = -2.0 * c / (b - rad);
     let e2 = point - a - k5 * v2;
     let u2 = e2.dot(e2) / (k4 + k1 * v2).dot(e2);
-    if (u1 - 0.5).abs().max((v1 - 0.5).abs()) <= 0.5 {
-        Vec2::new(u1, v1)
-    } else {
-        Vec2::new(u2, v2)
-    }
+    Vec2::new(u2, v2)
 }
 
 pub(crate) fn blend_channel(src: i32, dst: i32, blend: f32) -> i32 {
@@ -532,14 +770,14 @@ mod tests {
     #[test]
     fn trimming_removes_white_border() {
         let mut image = ImageRGB::filled(5, 4, ColorRGB::WHITE);
-        image.data[1 * 5 + 2] = ColorRGB::RED;
-        image.data[2 * 5 + 3] = ColorRGB::new(0, 0, 200);
+        image.set_pixel(2, 1, ColorRGB::RED);
+        image.set_pixel(3, 2, ColorRGB::new(0, 0, 200));
 
         let trimmed = image.trimmed();
 
         assert_eq!((trimmed.width, trimmed.height), (2, 2));
-        assert_eq!(trimmed.data[0], ColorRGB::RED);
-        assert_eq!(trimmed.data[3], ColorRGB::new(0, 0, 200));
+        assert_eq!(trimmed.pixels()[0], ColorRGB::RED);
+        assert_eq!(trimmed.pixels()[3], ColorRGB::new(0, 0, 200));
     }
 
     #[test]
@@ -547,6 +785,18 @@ mod tests {
         let trimmed = ImageRGB::filled(4, 3, ColorRGB::WHITE).trimmed();
 
         assert_eq!((trimmed.width, trimmed.height), (1, 1));
-        assert_eq!(trimmed.data[0], ColorRGB::WHITE);
+        assert_eq!(trimmed.pixels()[0], ColorRGB::WHITE);
+    }
+
+    #[test]
+    fn copying_a_rect_copies_only_the_requested_region() {
+        let mut dest = Image8::filled(4, 3, 0);
+        let mut source = Image8::filled(3, 2, 0);
+        source.set_pixel(1, 1, 7);
+        source.set_pixel(2, 0, 9);
+
+        dest.copy_rect_from(1, 1, &source, 0, 0, 3, 2);
+
+        assert_eq!(dest.pixels(), &[0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 7, 0]);
     }
 }

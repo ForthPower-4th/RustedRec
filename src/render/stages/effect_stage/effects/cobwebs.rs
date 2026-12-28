@@ -66,7 +66,7 @@ pub(in crate::render::stages::effect_stage) fn render_cobwebs(
                 pt += Vec2::new(radians.cos() * 2.0, radians.sin() * 2.0);
                 let ipt_x = lingo_integer((pt.x + 10.0) / 20.0) - 1;
                 let ipt_y = lingo_integer((pt.y + 10.0) / 20.0) - 1;
-                if ipt_x < 0 || ipt_x >= size.x || ipt_y < 0 || ipt_y >= size.y {
+                if ipt_x < 0 || ipt_x >= size.x as i32 || ipt_y < 0 || ipt_y >= size.y as i32 {
                     break;
                 }
                 if solid_matrix.solid_at(IVec2::new(ipt_x, ipt_y), (lr - 1) as usize) {

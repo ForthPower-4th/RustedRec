@@ -3,7 +3,7 @@ use anyhow::Result;
 use crate::database::prop_database::{PropColorTreatment, PropFlags, PropType};
 use crate::image_util::LRect;
 
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 pub(super) mod bevel;
 

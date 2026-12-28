@@ -2,10 +2,10 @@ use anyhow::Result;
 
 use crate::database::prop_database::{PropFlags, PropType, SoftInfo};
 use crate::image_util::{ColorRGB, Image8, ImageRGB, LRect, quantize_555_trunc};
-use crate::render::image::{CopyParams, Ink, copy_pixels32_quad};
+use crate::render::image::copy_pixels32_quad;
 use crate::geometry::{Vec2, lerp_f64};
 
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum SoftMode {
@@ -144,10 +144,8 @@ fn prepare_art(
     let quad = item
         .quad
         .map(|point| Vec2::new(point.x - left, point.y - top));
-    let copy = CopyParams::new(Ink::Copy, None);
-
     let mut render = ImageRGB::filled(width, height, ColorRGB::WHITE);
-    copy_pixels32_quad(&mut render, image, quad, source_rect, &copy);
+    copy_pixels32_quad(&mut render, image, quad, source_rect, None);
 
     let mask_rect = source_rect.translated(Vec2::new(0.0, (source_rect.b - source_rect.t) as f32));
     let color_mask = if matches!(mode, SoftMode::VariedSoft | SoftMode::ColoredSoft)
@@ -155,7 +153,7 @@ fn prepare_art(
         && item.apply_color
     {
         let mut mask = ImageRGB::filled(width, height, ColorRGB::WHITE);
-        copy_pixels32_quad(&mut mask, image, quad, mask_rect, &copy);
+        copy_pixels32_quad(&mut mask, image, quad, mask_rect, None);
         Some(mask)
     } else {
         None
@@ -166,7 +164,7 @@ fn prepare_art(
         .intersects(PropFlags::EFFECT_COLOR_A | PropFlags::EFFECT_COLOR_B)
     {
         let mut mask = ImageRGB::filled(width, height, ColorRGB::WHITE);
-        copy_pixels32_quad(&mut mask, image, quad, mask_rect, &copy);
+        copy_pixels32_quad(&mut mask, image, quad, mask_rect, None);
         Some(mask)
     } else {
         None
@@ -230,7 +228,7 @@ fn render_rows(ctx: &mut PropCtx<'_>, job: &SoftJob<'_>) -> Result<()> {
 
 fn render_row(ctx: &mut PropCtx<'_>, job: &SoftJob<'_>, row: usize) {
     for x in 0..job.art.loop_width {
-        let color = job.art.render.data[row * job.art.width + x];
+        let color = job.art.render.pixels()[row * job.art.width + x];
         if color == ColorRGB::WHITE {
             continue;
         }
@@ -270,7 +268,7 @@ fn render_normal_pixel(
         job.art
             .color_mask
             .as_ref()
-            .map_or(ColorRGB::WHITE, |mask| mask.data[row * mask.width + x])
+            .map_or(ColorRGB::WHITE, |mask| mask.pixels()[row * mask.width + x])
     } else {
         ColorRGB::WHITE
     };
@@ -282,7 +280,7 @@ fn render_normal_pixel(
     }
 
     if let Some(mask) = job.art.gradient_mask.as_ref() {
-        let grad = mask.data[row * mask.width + x];
+        let grad = mask.pixels()[row * mask.width + x];
         if grad != ColorRGB::WHITE {
             let value = quantize_555_trunc(grad.r);
             if job.effect_color_a {
@@ -361,7 +359,7 @@ fn render_effect_pixel(
         job.art
             .color_mask
             .as_ref()
-            .map_or(ColorRGB::WHITE, |mask| mask.data[row * mask.width + x])
+            .map_or(ColorRGB::WHITE, |mask| mask.pixels()[row * mask.width + x])
     } else {
         ColorRGB::WHITE
     };
@@ -422,7 +420,7 @@ fn effect_depth_at(art: &SoftArt, x: i32, y: i32) -> f64 {
     if x < 0 || y < 0 || x >= art.width as i32 || y >= art.height as i32 {
         return 0.0;
     }
-    let color = art.render.data[y as usize * art.width + x as usize];
+    let color = art.render.pixels()[y as usize * art.width + x as usize];
     if color == ColorRGB::WHITE || color == ColorRGB::BLACK {
         0.0
     } else {
@@ -503,7 +501,7 @@ fn depth_at(art: &SoftArt, x: i32, y: i32) -> f64 {
     if x < 0 || y < 0 || x >= art.width as i32 || y >= art.height as i32 {
         return 0.0;
     }
-    let color = art.render.data[y as usize * art.width + x as usize];
+    let color = art.render.pixels()[y as usize * art.width + x as usize];
     if color == ColorRGB::WHITE || color == ColorRGB::BLACK {
         0.0
     } else {
@@ -545,8 +543,5 @@ fn target_xy(art: &SoftArt, x: usize, row: usize) -> (i32, i32) {
 
 
 fn set_gradient(image: &mut Image8, x: i32, y: i32, value: u8) {
-    if x < 0 || y < 0 || x >= image.width as i32 || y >= image.height as i32 {
-        return;
-    }
-    image.data[y as usize * image.width + x as usize] = value;
+    image.set_pixel(x, y, value);
 }

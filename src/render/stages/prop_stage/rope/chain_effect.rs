@@ -2,11 +2,10 @@ use anyhow::Result;
 
 use crate::database::prop_database::PropInit;
 use crate::image_util::{ColorRGB, LRect};
-use crate::render::image::Ink;
 use crate::geometry::Vec2;
 
 use crate::geometry;
-use super::super::model::{PropCtx, PropDrawItem};
+use super::super::structs::{PropCtx, PropDrawItem};
 
 /// C# `renderChainEffectProp`: Small Chain / Fat Chain are drawn as regularly
 /// spaced copies of a chain segment instead of the normal rope segment code.
@@ -32,7 +31,7 @@ pub(super) fn draw(
         num_segments = 2;
     }
 
-    let Some(image) = ctx.level_on_render.load_asset(graphic) else {
+    let Some(image) = ctx.level_on_render.load_member(graphic) else {
         return Ok(());
     };
     let camera = geometry::tile_origin(ctx.camera_tile_pos);
@@ -139,12 +138,11 @@ pub(super) fn draw(
         if depth < 0 || depth as usize >= ctx.frames.layers.len() {
             continue;
         }
-        ctx.frames.paint_layer_quad_copy(
+        ctx.frames.paint_layer_quad_opaque(
             depth,
             image.as_ref(),
             quad,
             grab,
-            Ink::Copy,
             Some(ColorRGB::RED),
         );
     }

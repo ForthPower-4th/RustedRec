@@ -9,7 +9,7 @@ use crate::level::{GeoType, Level};
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, UVec2};
-
+use crate::render::do_render::AssetStore;
 use super::tiles;
 
 const RANDOM_METAL_NEEDED: [&str; 7] = [
@@ -45,6 +45,7 @@ pub(super) fn draw(
     camera_tile_pos: IVec2,
     material: &str,
     rng: &mut Rng,
+    assets: &mut AssetStore,
 ) -> Result<()> {
     let mut anchors: Vec<UVec2> = Vec::new();
     let mut tls_block: HashSet<UVec2> = HashSet::new();
@@ -164,7 +165,7 @@ pub(super) fn draw(
                 camera_tile_pos,
                 IVec2::new(root.x as i32, root.y as i32),
                 tile,
-                rng,
+                rng, assets
             )?;
             for cell in required_cells {
                 deleted.insert(cell);

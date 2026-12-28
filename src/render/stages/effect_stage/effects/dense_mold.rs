@@ -3,7 +3,7 @@ use anyhow::Result;
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{IVec2, LRect, Vec2, lingo_integer, rotate_to_quad, tile_center};
 use crate::level::GeoType;
-use crate::render::image::{Ink, copy_pixels32_quad_to_gradient};
+use crate::render::image::copy_pixels32_quad_to_gradient;
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
@@ -90,7 +90,6 @@ pub(in crate::render::stages::effect_stage) fn render_dense_mold(
                             gradient.as_ref(),
                             quad,
                             source_rect,
-                            Ink::Darkest,
                             bldr,
                             1.0,
                         );

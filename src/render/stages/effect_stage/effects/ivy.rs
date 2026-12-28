@@ -6,7 +6,6 @@ use crate::geometry::{
 };
 use crate::image_util::ColorRGB;
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::{
     EffectColorIntensity, EffectFruitDensity, EffectParams,
@@ -44,23 +43,23 @@ pub(in crate::render::stages::effect_stage) fn render_ivy(
         let solid_matrix = tile_context.solid_matrix;
         let pxl = tile_context
             .level_on_render
-            .load_asset("pxl")
+            .load_member("pxl")
             .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
         let ivy_leaf = tile_context
             .level_on_render
-            .load_asset("IvyLeafGraf")
+            .load_member("IvyLeafGraf")
             .ok_or_else(|| anyhow::anyhow!("IvyLeafGraf asset missing"))?;
         let ivy_med = tile_context
             .level_on_render
-            .load_asset("IvyLeafGradMed")
+            .load_member("IvyLeafGradMed")
             .ok_or_else(|| anyhow::anyhow!("IvyLeafGradMed asset missing"))?;
         let ivy_low = tile_context
             .level_on_render
-            .load_asset("IvyLeafGradLow")
+            .load_member("IvyLeafGradLow")
             .ok_or_else(|| anyhow::anyhow!("IvyLeafGradLow asset missing"))?;
         let fruit = tile_context
             .level_on_render
-            .load_asset("IvyFruit")
+            .load_member("IvyFruit")
             .ok_or_else(|| anyhow::anyhow!("IvyFruit asset missing"))?;
         let leaf_rect = ivy_leaf.rect();
         let fruit_rect = fruit.rect();
@@ -163,32 +162,29 @@ pub(in crate::render::stages::effect_stage) fn render_ivy(
                         ivy_grad.clone(),
                     ));
                 } else {
-                    frames.paint_layer_quad_copy(
+                    frames.paint_layer_quad_opaque(
                         d as usize,
                         pxl.as_ref(),
                         qd,
                         pxl.rect(),
-                        Ink::Copy,
                         Some(color),
                     );
                     if has_fruit {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             fruit.as_ref(),
                             fruit_dest,
                             fruit.rect(),
-                            Ink::Copy,
                             Some(ColorRGB::new(255, 0, 255)),
                         );
                         frames.paint_gradient_quad(true, d as usize, fruit.as_ref(), fruit_dest, fruit.rect());
                     }
                     if has_leaf {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             ivy_leaf.as_ref(),
                             leaf_dest,
                             ivy_leaf.rect(),
-                            Ink::Copy,
                             Some(color),
                         );
                         if color_intensity != EffectColorIntensity::None && gradient_layer < 2 {
@@ -223,32 +219,29 @@ pub(in crate::render::stages::effect_stage) fn render_ivy(
 
             if require_in_bounds && !aborted {
                 for (qd, has_fruit, has_leaf, fruit_dest, leaf_dest, ivy_grad) in deferred {
-                    frames.paint_layer_quad_copy(
+                    frames.paint_layer_quad_opaque(
                         d as usize,
                         pxl.as_ref(),
                         qd,
                         pxl.rect(),
-                        Ink::Copy,
                         Some(color),
                     );
                     if has_fruit {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             fruit.as_ref(),
                             fruit_dest,
                             fruit.rect(),
-                            Ink::Copy,
                             Some(ColorRGB::new(255, 0, 255)),
                         );
                         frames.paint_gradient_quad(true, d as usize, fruit.as_ref(), fruit_dest, fruit.rect());
                     }
                     if has_leaf {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             ivy_leaf.as_ref(),
                             leaf_dest,
                             ivy_leaf.rect(),
-                            Ink::Copy,
                             Some(color),
                         );
                         if color_intensity != EffectColorIntensity::None && gradient_layer < 2 {

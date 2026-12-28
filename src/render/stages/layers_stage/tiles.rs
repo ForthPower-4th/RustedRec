@@ -5,14 +5,13 @@ use std::collections::HashSet;
 use anyhow::Result;
 
 use crate::database;
-use crate::database::loader;
 use crate::database::tile_database::{Tile, TileCategory};
 use crate::image_util::ImageRGB;
 use crate::level::Level;
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::IVec2;
-
+use crate::render::do_render::AssetStore;
 use super::{DrawItem, draw_tile_image};
 
 pub(super) fn category(name: &str) -> Option<&'static TileCategory> {
@@ -30,8 +29,9 @@ pub(super) fn draw_tile_at(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
-    draw_tile_at_inner(frames, None, level, layer, camera_tile_pos, pos, tile, rng)
+    draw_tile_at_inner(frames, None, level, layer, camera_tile_pos, pos, tile, rng, assets)
 }
 
 pub(super) fn draw_tile_at_front(
@@ -43,6 +43,7 @@ pub(super) fn draw_tile_at_front(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     draw_tile_at_inner(
         frames,
@@ -52,7 +53,7 @@ pub(super) fn draw_tile_at_front(
         camera_tile_pos,
         pos,
         tile,
-        rng,
+        rng, assets
     )
 }
 
@@ -65,6 +66,7 @@ fn draw_tile_at_inner(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let q = pos.x - camera_tile_pos.x;
     let c = pos.y - camera_tile_pos.y;
@@ -79,7 +81,7 @@ fn draw_tile_at_inner(
         ay: pos.y as usize,
         tile: Some(tile),
     };
-    let image = loader().load_tile_asset(tile);
+    let image = assets.load_member(tile.name.as_str());
     draw_tile_image(
         frames,
         front,
@@ -88,8 +90,8 @@ fn draw_tile_at_inner(
         item,
         layer,
         camera_tile_pos,
-        rng,
-        0,
+        rng, assets,
+        0
     )
 }
 
@@ -138,6 +140,7 @@ fn attempt_draw_temple_stone(
     positions: &mut Vec<IVec2>,
     corners: &mut [Vec<IVec2>; 4],
     rng: &mut Rng,
+    assets : &mut AssetStore
 ) -> Result<()> {
     const OCCUPY: [(i32, i32); 8] = [
         (-1, 0),
@@ -154,7 +157,7 @@ fn attempt_draw_temple_stone(
     }) {
         return Ok(());
     }
-    draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng)?;
+    draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng, assets)?;
     corners[0].push(pos + IVec2::new(-1, -1));
     corners[1].push(pos + IVec2::new(2, -1));
     corners[2].push(pos + IVec2::new(2, 1));
@@ -174,6 +177,7 @@ fn stone_pass(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let missing = category("LB Missing Stone");
     if material_fixes {
@@ -189,7 +193,7 @@ fn stone_pass(
                         camera_tile_pos,
                         IVec2::new(item.ax as i32, item.ay as i32),
                         tile,
-                        rng,
+                        rng, assets
                     )?;
                     items.remove(index);
                 }
@@ -230,7 +234,7 @@ fn stone_pass(
                 }
             }
             if neighbours == 3 {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng, assets)?;
                 for dir in [IVec2::new(1, 0), IVec2::new(0, 1), IVec2::new(1, 1)] {
                     deleted.insert(pos + dir);
                 }
@@ -257,7 +261,7 @@ fn stone_pass(
                 }
             }
             if neighbours == 3 {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[1], rng, assets)?;
                 for dir in [IVec2::new(1, 0), IVec2::new(0, 1), IVec2::new(1, 1)] {
                     deleted.insert(pos + dir);
                 }
@@ -275,7 +279,7 @@ fn stone_pass(
         let index = (rng.random(positions.len() as i32) - 1) as usize;
         let pos = positions.remove(index);
         positions_set.remove(&pos);
-        draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[0], rng)?;
+        draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[0], rng, assets)?;
     }
     Ok(())
 }
@@ -288,6 +292,7 @@ fn temple_stone(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category("Temple Stone") else {
         return Ok(());
@@ -322,7 +327,7 @@ fn temple_stone(
                 camera_tile_pos,
                 *pos,
                 &tiles[tile_index],
-                rng,
+                rng, assets
             )?;
             remove_position(&mut tls, *pos);
         } else if matches!(geo, 0 | 7 | 8) || (geo == 9 && material_fixes) {
@@ -342,7 +347,7 @@ fn temple_stone(
                 pos,
                 &mut tls,
                 &mut corners,
-                rng,
+                rng, assets
             )?;
         }
     }
@@ -386,7 +391,7 @@ fn temple_stone(
                 camera_tile_pos,
                 pos,
                 &tiles[tile_index],
-                rng,
+                rng, assets
             )?;
             drawn = true;
         }
@@ -403,7 +408,7 @@ fn temple_stone(
                 }
             }
             if legal {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[8], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[8], rng, assets)?;
                 for (dx, dy) in OCCUPY {
                     remove_position(&mut tls, pos + IVec2::new(dx, dy));
                 }
@@ -417,16 +422,16 @@ fn temple_stone(
                 && tls.contains(&left)
                 && !corner_contains(&corners, left)
             {
-                draw_tile_at(frames, level, layer, camera_tile_pos, left, &tiles[2], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, left, &tiles[2], rng, assets)?;
                 remove_position(&mut tls, left);
             } else if is_solid_same_material(level, layer, right, "Temple Stone")
                 && tls.contains(&right)
                 && !corner_contains(&corners, right)
             {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[2], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[2], rng, assets)?;
                 remove_position(&mut tls, right);
             } else {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[3], rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[3], rng, assets)?;
             }
         }
         remove_position(&mut tls, pos);
@@ -444,6 +449,7 @@ fn geometry_tiles(
     require_material_fixes: bool,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category(category_name) else {
         return Ok(());
@@ -456,7 +462,7 @@ fn geometry_tiles(
         let pos = IVec2::new(item.ax as i32, item.ay as i32);
         let geo = level.get_level_cell(layer, item.ax, item.ay).geo as i32;
         if geo == 1 {
-            draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[0], rng)?;
+            draw_tile_at(frames, level, layer, camera_tile_pos, pos, &tiles[0], rng, assets)?;
         } else if (2..=6).contains(&geo) && (!require_material_fixes || material_fixes) {
             let tile_index = match geo {
                 2 => Some(1),
@@ -467,7 +473,7 @@ fn geometry_tiles(
                 _ => None,
             };
             if let Some(tile_index) = tile_index.and_then(|index| tiles.get(index)) {
-                draw_tile_at(frames, level, layer, camera_tile_pos, pos, tile_index, rng)?;
+                draw_tile_at(frames, level, layer, camera_tile_pos, pos, tile_index, rng, assets)?;
             }
         }
     }
@@ -482,6 +488,7 @@ fn missing_geometry_tiles(
     camera_tile_pos: IVec2,
     category_name: &str,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category(category_name) else {
         return Ok(());
@@ -499,7 +506,7 @@ fn missing_geometry_tiles(
             _ => None,
         };
         if let Some(tile_index) = tile_index.and_then(|index| tiles.get(index)) {
-            draw_tile_at(frames, level, layer, camera_tile_pos, pos, tile_index, rng)?;
+            draw_tile_at(frames, level, layer, camera_tile_pos, pos, tile_index, rng, assets )?;
         }
     }
     Ok(())
@@ -513,6 +520,7 @@ fn bricks_3d(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     geometry_tiles(
         frames,
@@ -523,7 +531,7 @@ fn bricks_3d(
         "LB Missing 3DBricks",
         true,
         material_fixes,
-        rng,
+        rng, assets
     )
 }
 
@@ -534,6 +542,7 @@ fn mosaic_4(
     items: &[DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     geometry_tiles(
         frames,
@@ -544,7 +553,7 @@ fn mosaic_4(
         "LB 4Mosaic",
         false,
         true,
-        rng,
+        rng, assets
     )
 }
 
@@ -555,6 +564,7 @@ fn dune_sand(
     items: &[DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut tiles: Vec<&'static Tile> = Vec::new();
     for tile_category in database::tile_database().categories() {
@@ -583,7 +593,7 @@ fn dune_sand(
             camera_tile_pos,
             pos,
             tiles[index],
-            rng,
+            rng, assets
         )?;
     }
     Ok(())
@@ -598,6 +608,7 @@ pub(super) fn draw(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     if material.eq_ignore_ascii_case("Tiled Stone")
         || material.eq_ignore_ascii_case("Chaotic Stone")
@@ -610,7 +621,7 @@ pub(super) fn draw(
             material,
             camera_tile_pos,
             material_fixes,
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("Temple Stone") {
@@ -621,7 +632,7 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             material_fixes,
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("3DBricks") {
@@ -632,14 +643,14 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             material_fixes,
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("4Mosaic") {
-        return mosaic_4(frames, level, layer, items, camera_tile_pos, rng);
+        return mosaic_4(frames, level, layer, items, camera_tile_pos, rng, assets);
     }
     if material.eq_ignore_ascii_case("Dune Sand") {
-        return dune_sand(frames, level, layer, items, camera_tile_pos, rng);
+        return dune_sand(frames, level, layer, items, camera_tile_pos, rng, assets);
     }
     if material.eq_ignore_ascii_case("Random Machines 2")
         || material.eq_ignore_ascii_case("Small Machines")
@@ -651,7 +662,7 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             "LB Missing Machine",
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("Random Metal")
@@ -664,7 +675,7 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             "LB Missing Metal",
-            rng,
+            rng, assets
         )?;
         return super::random_metal::draw(
             frames,
@@ -673,7 +684,7 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             material,
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("Chaotic Stone 2") {
@@ -684,7 +695,7 @@ pub(super) fn draw(
             items,
             camera_tile_pos,
             "LB Missing Stone",
-            rng,
+            rng, assets
         )?;
         return super::chaotic_stone::draw(
             frames,
@@ -692,7 +703,7 @@ pub(super) fn draw(
             layer,
             items,
             camera_tile_pos,
-            rng,
+            rng, assets
         );
     }
     if material.eq_ignore_ascii_case("Chaotic Greeble") {
@@ -702,7 +713,7 @@ pub(super) fn draw(
             layer,
             items,
             camera_tile_pos,
-            rng,
+            rng, assets
         );
     }
     Ok(())

@@ -1,6 +1,5 @@
 use anyhow::Result;
 
-use crate::database::loader;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{GeoType, Level};
 use crate::render::rng::Rng;
@@ -8,7 +7,7 @@ use crate::render::seed;
 use crate::geometry;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2};
-
+use crate::render::do_render::AssetStore;
 use super::{DrawItem, material_open};
 
 /// Port of C# `drawPipeTypeTile`: one RNG scope per tile, neighbor rolls once,
@@ -21,6 +20,7 @@ pub(super) fn draw_pipe_type_tile(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -69,7 +69,7 @@ pub(super) fn draw_pipe_type_tile(
             _ => (0, 0),
         };
         if mat.eq_ignore_ascii_case("small pipes") {
-            let framework = loader().load_member("frameWork");
+            let framework = assets.load_member("frameWork");
             let target = &mut frames.layers[layer * 10 + 5];
             target.paint(
                 framework.as_ref(),
@@ -105,7 +105,7 @@ pub(super) fn draw_pipe_type_tile(
         "sandy dirt" => "sandyDirtTiles",
         _ => return Ok(()),
     };
-    let image = loader().load_member(member);
+    let image = assets.load_member(member);
     let dest = item.cell_rect(10);
     let dp = layer as i32 * 10;
     for start_layer in [dp + 2, dp + 7] {
@@ -126,7 +126,7 @@ pub(super) fn draw_pipe_type_tile(
     }
 
     if mat_lower == "trash" && (geo != GeoType::Glass || !material_fixes) {
-        let image = loader().load_member("assortedTrash");
+        let image = assets.load_member("assortedTrash");
         let middle = geometry::tile_center(Vec2::new(item.q as f32, item.c as f32));
         for _ in 0..3 {
             let target_rand = dp + rng.random(9);

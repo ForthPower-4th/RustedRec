@@ -54,11 +54,11 @@ pub(in crate::render::stages::effect_stage) fn render_mushroom_stubs(
 
         let source = tile_context
             .level_on_render
-            .load_asset("mushroomStubsGraf")
+            .load_member("mushroomStubsGraf")
             .ok_or_else(|| anyhow::anyhow!("mushroomStubsGraf asset missing"))?;
         let gradient = tile_context
             .level_on_render
-            .load_asset("mushroomStubsGrad")
+            .load_member("mushroomStubsGrad")
             .ok_or_else(|| anyhow::anyhow!("mushroomStubsGrad asset missing"))?;
         let middle = tile_center(view_tile);
         let fullamount = strength * fullamount_scale;

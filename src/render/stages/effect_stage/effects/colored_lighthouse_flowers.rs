@@ -61,7 +61,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("lightHouseFlowersGraf2")
+                .load_member("lightHouseFlowersGraf2")
                 .ok_or_else(|| anyhow::anyhow!("lightHouseFlowersGraf2 asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -76,7 +76,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
             }
             let gradient = tile_context
                 .level_on_render
-                .load_asset("lightHouseFlowersGrad")
+                .load_member("lightHouseFlowersGrad")
                 .ok_or_else(|| anyhow::anyhow!("lightHouseFlowersGrad asset missing"))?;
             if flip {
                 frames.paint_root_effect_color_quad(

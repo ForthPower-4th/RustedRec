@@ -60,7 +60,7 @@ pub(in crate::render::stages::effect_stage) fn render_assorted_trash(
                 };
                 let source = tile_context
                     .level_on_render
-                    .load_asset("assortedTrash")
+                    .load_member("assortedTrash")
                     .ok_or_else(|| anyhow::anyhow!("assortedTrash asset missing"))?;
 
                 if gradient_layer >= 2 {

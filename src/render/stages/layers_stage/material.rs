@@ -3,13 +3,14 @@ use anyhow::{Context, Result};
 use crate::database;
 use crate::database::material_database::{MaterialInfo, RenderType};
 use crate::database::prop_database::PropInit;
+use crate::geometry::{IVec2, TILE_SIZE};
 use crate::image_util::ImageRGB;
 use crate::level::{GeoType, Level};
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::stages::prop_stage::GeneratedProp;
-use crate::geometry::{IVec2, TILE_SIZE};
 use crate::render::stages::structs::LayerFrames;
-use crate::render::solid_matrix::SolidMatrix;
+use crate::render::stages::structs::SolidMatrix;
 
 use super::{
     DrawItem, ceramic, custom_material, debris, pipe_materials, random_machine, rocks, tile_set,
@@ -31,7 +32,9 @@ pub(super) fn draw_group(
     mega_trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
+    let assets = assets;
     match info.render_type {
         RenderType::Tiles if info.name.eq_ignore_ascii_case("Random Machines") => {
             random_machine::draw_group(
@@ -41,7 +44,7 @@ pub(super) fn draw_group(
                 layer,
                 camera_tile_pos,
                 material_fixes,
-                rng,
+                rng, assets
             )?;
             return Ok(());
         }
@@ -54,7 +57,7 @@ pub(super) fn draw_group(
                 &info.name,
                 camera_tile_pos,
                 material_fixes,
-                rng,
+                rng, assets
             )?;
             return Ok(());
         }
@@ -69,7 +72,7 @@ pub(super) fn draw_group(
                         *item,
                         &info.name,
                         material_fixes,
-                        rng,
+                        rng, assets
                     )?;
                 }
             }
@@ -95,7 +98,7 @@ pub(super) fn draw_group(
                         *item,
                         &info.name,
                         material_fixes,
-                        rng,
+                        rng, assets
                     )?;
                 }
                 if geom == GeoType::Solid || (material_fixes && slope_or_platform) {
@@ -108,7 +111,7 @@ pub(super) fn draw_group(
                         material_fixes,
                         trash_props,
                         generated_props,
-                        rng,
+                        rng, assets
                     )?;
                 }
             }
@@ -116,7 +119,7 @@ pub(super) fn draw_group(
         }
         RenderType::RockType => {
             for item in items {
-                rocks::draw_rock_type(frames, level, layer, *item, &info.name, false, rng)?;
+                rocks::draw_rock_type(frames, level, layer, *item, &info.name, false, rng, assets)?;
             }
             return Ok(());
         }
@@ -129,20 +132,20 @@ pub(super) fn draw_group(
                     *item,
                     &info.name,
                     material_fixes,
-                    rng,
+                    rng, assets
                 )?;
             }
             return Ok(());
         }
         RenderType::RidgeType => {
             for item in items {
-                rocks::draw_ridge(frames, level, layer, *item, rng);
+                rocks::draw_ridge(frames, level, layer, *item, rng, assets);
             }
             return Ok(());
         }
         RenderType::Wv => {
             for item in items {
-                rocks::draw_wv(frames, level, layer, *item, &info.name);
+                rocks::draw_wv(frames, level, layer, *item, &info.name, assets);
             }
             return Ok(());
         }
@@ -156,20 +159,20 @@ pub(super) fn draw_group(
                     material_fixes,
                     mega_trash_props,
                     generated_props,
-                    rng,
+                    rng, assets
                 )?;
             }
             return Ok(());
         }
         RenderType::DirtType => {
             for item in items {
-                debris::draw_dirt(frames, level, layer, *item, camera_tile_pos, rng);
+                debris::draw_dirt(frames, level, layer, *item, camera_tile_pos, rng, assets);
             }
             return Ok(());
         }
         RenderType::Sandy => {
             for item in items {
-                debris::draw_sandy(frames, level, layer, *item, &info.name, rng);
+                debris::draw_sandy(frames, level, layer, *item, &info.name, rng, assets);
             }
             return Ok(());
         }
@@ -182,7 +185,7 @@ pub(super) fn draw_group(
                 items,
                 info,
                 camera_tile_pos,
-                rng,
+                rng, assets
             )? {
                 return Ok(());
             }
@@ -194,7 +197,7 @@ pub(super) fn draw_group(
                 _ => ceramic::CeramicVariant::Default,
             };
             for item in items {
-                ceramic::draw(frames, level, layer, *item, material_fixes, variant, rng);
+                ceramic::draw(frames, level, layer, *item, material_fixes, variant, rng, assets);
             }
             return Ok(());
         }
@@ -202,7 +205,15 @@ pub(super) fn draw_group(
             for depth in 0..10 {
                 let target = frames.layer_mut(layer, depth);
                 for item in items {
-                    tile_set::draw(target, None, level, *item, depth, material_fixes)?;
+                    tile_set::draw(
+                        target,
+                        None,
+                        level,
+                        *item,
+                        depth,
+                        material_fixes,
+                        &assets,
+                    )?;
                 }
             }
             return Ok(());
@@ -218,7 +229,7 @@ pub(super) fn draw_group(
                     *item,
                     &info.name,
                     material_fixes,
-                    rng,
+                    rng, assets
                 );
             }
             return Ok(());
@@ -232,7 +243,7 @@ pub(super) fn draw_group(
                     layer,
                     *item,
                     &info.name,
-                    rng,
+                    rng, assets
                 );
             }
             return Ok(());
@@ -252,12 +263,13 @@ pub(super) fn draw_group(
                     *item,
                     depth,
                     material_fixes,
+                    &assets,
                 )?;
             }
         } else {
             let target = frames.layer_mut(layer, depth);
             for item in items {
-                draw(target, None, level, *item, depth, material_fixes)?;
+                draw(target, None, level, *item, depth, material_fixes, &assets)?;
             }
         }
     }
@@ -266,7 +278,7 @@ pub(super) fn draw_group(
     // its per-material special branches. Stained Glass is the one unified
     // material with such a branch.
     if info.name.eq_ignore_ascii_case("Stained Glass") {
-        tile_set::draw_stained_glass(frames, front, level, layer, items, rng)?;
+        tile_set::draw_stained_glass(frames, front, level, layer, items, rng, assets)?;
     }
     Ok(())
 }
@@ -278,6 +290,7 @@ pub(super) fn draw(
     item: DrawItem,
     depth: usize,
     material_fixes: bool,
+    assets: &AssetStore,
 ) -> Result<()> {
     let cell = level.get_level_cell(item.layer, item.ax, item.ay);
     if cell.geo == GeoType::Air {
@@ -290,7 +303,7 @@ pub(super) fn draw(
     match info.render_type {
         RenderType::Unified => {
             if cell.geo == GeoType::Solid || cell.geo.is_slope() || cell.geo == GeoType::Platform {
-                tile_set::draw(target, under, level, item, depth, material_fixes)?;
+                tile_set::draw(target, under, level, item, depth, material_fixes, assets)?;
             }
         }
         RenderType::Tiles => {}

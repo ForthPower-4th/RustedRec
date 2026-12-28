@@ -4,14 +4,13 @@ use crate::database::prop_database::{
     CustomLongInfo, LongKind, PropColorTreatment, PropFlags, PropType,
 };
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
-use crate::render::image::Ink;
 use std::f32::consts::PI;
 
 use crate::geometry::{
     Vec2, correct_perp, lerp_f32, lerp_vector, look_at_point, move_to_point, quad_around,
     rotate_to_quad, rotate_to_quad_by_dir, sphere_depth, vec_to_rad,
 };
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 use super::standard::bevel;
 
 #[derive(Clone, Copy)]
@@ -36,7 +35,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
 }
 
 fn draw_normal(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()> {
-    let Some(pixel) = ctx.level_on_render.load_asset("pxl") else {
+    let Some(pixel) = ctx.level_on_render.load_member("pxl") else {
         return Ok(());
     };
     let [q0, q1, q2, q3] = item.quad;
@@ -142,12 +141,11 @@ fn draw_custom(
                 if (0..30).contains(&dp) {
                     match item.init.color_treatment {
                         PropColorTreatment::Standard => {
-                            ctx.frames.paint_layer_quad_copy(
+                            ctx.frames.paint_layer_quad_transparent(
                                 dp,
                                 image.as_ref(),
                                 past_qd,
                                 source,
-                                Ink::BackgroundTransparent,
                                 None,
                             );
                             if effect_a {
@@ -193,12 +191,11 @@ fn draw_custom(
                         PropColorTreatment::Unspecified => {}
                     }
                     if colored && !effect_a && !effect_b {
-                        ctx.frames.paint_decal_quad_copy(
+                        ctx.frames.paint_decal_quad_transparent(
                             dp,
                             image.as_ref(),
                             past_qd,
                             mask_source,
-                            Ink::BackgroundTransparent,
                             None,
                         );
                     }
@@ -231,7 +228,7 @@ fn draw_pixel(
     quad: [Vec2; 4],
     color: ColorRGB,
 ) {
-    ctx.frames.paint_layer_quad_copy(
+    ctx.frames.paint_layer_quad_opaque(
         depth,
         pixel,
         quad,
@@ -241,7 +238,6 @@ fn draw_pixel(
             r: 1,
             b: 1,
         },
-        Ink::Copy,
         Some(color),
     );
 }
@@ -287,10 +283,10 @@ fn cabinet_clamp(
     pixel: &ImageRGB,
     geom: &LongGeometry,
 ) {
-    let Some(mem) = ctx.level_on_render.load_asset("clampSegmentGraf") else {
+    let Some(mem) = ctx.level_on_render.load_member("clampSegmentGraf") else {
         return;
     };
-    let Some(bolt) = ctx.level_on_render.load_asset("clampBoltGraf") else {
+    let Some(bolt) = ctx.level_on_render.load_member("clampBoltGraf") else {
         return;
     };
     let width = mem.width as f32;
@@ -363,7 +359,7 @@ fn cabinet_clamp(
 }
 
 fn stretched_pipe(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("stretchedPipeGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("stretchedPipeGraf") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 20.0);
@@ -389,7 +385,7 @@ fn stretched_pipe(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn stretched_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("stretchedWireGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("stretchedWireGraf") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 2.0);
@@ -415,7 +411,7 @@ fn stretched_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn long_barbed_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("barbedWireGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("barbedWireGraf") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 20.0);
@@ -441,7 +437,7 @@ fn long_barbed_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongG
 }
 
 fn twisted_thread(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("twistedThreadGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("twistedThreadGraf") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 8.0);
@@ -467,7 +463,7 @@ fn twisted_thread(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn thick_chain(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("bigChainSegment") else {
+    let Some(image) = ctx.level_on_render.load_member("bigChainSegment") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 12.0);
@@ -517,10 +513,10 @@ fn drill_suspender(
     pixel: &ImageRGB,
     geom: &LongGeometry,
 ) {
-    let Some(clamp) = ctx.level_on_render.load_asset("DrillSuspenderClamp") else {
+    let Some(clamp) = ctx.level_on_render.load_member("DrillSuspenderClamp") else {
         return;
     };
-    let Some(bolt) = ctx.level_on_render.load_asset("DrillSuspenderBolt") else {
+    let Some(bolt) = ctx.level_on_render.load_member("DrillSuspenderBolt") else {
         return;
     };
     let green = ColorRGB::new(0, 255, 0);
@@ -665,7 +661,7 @@ fn drill_suspender(
 }
 
 fn drill(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_asset("DrillGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("DrillGraf") else {
         return;
     };
     let count = crate::geometry::steps(geom.dist, 20.0);
@@ -693,7 +689,7 @@ fn drill(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
 }
 
 fn piston(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, pixel: &ImageRGB, geom: &LongGeometry) {
-    let Some(head) = ctx.level_on_render.load_asset("pistonHead") else {
+    let Some(head) = ctx.level_on_render.load_member("pistonHead") else {
         return;
     };
     let green = ColorRGB::new(0, 255, 0);
@@ -795,7 +791,7 @@ fn layer_is_filled(ctx: &PropCtx<'_>, depth: i32, point: Vec2) -> bool {
     if x < 0 || y < 0 || x >= layer.width as i32 || y >= layer.height as i32 {
         return false;
     }
-    layer.data[y as usize * layer.width + x as usize] != ColorRGB::WHITE
+    layer.pixels()[y as usize * layer.width + x as usize] != ColorRGB::WHITE
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -823,10 +819,10 @@ fn moss_drop(
     geom: &LongGeometry,
     effect: Option<bool>,
 ) {
-    let Some(image) = ctx.level_on_render.load_asset("MossDropGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("MossDropGraf") else {
         return;
     };
-    let gradient = ctx.level_on_render.load_asset("MossDropGrad");
+    let gradient = ctx.level_on_render.load_member("MossDropGrad");
     let dist = geom.dist / 8.0;
     let moss_width = dist.clamp(20.0, 30.0);
     let mut depth_offset = 0i32;
@@ -914,10 +910,10 @@ fn moss_hang(
     geom: &LongGeometry,
     effect: Option<bool>,
 ) {
-    let Some(image) = ctx.level_on_render.load_asset("MossDropGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("MossDropGraf") else {
         return;
     };
-    let gradient = ctx.level_on_render.load_asset("MossDropGrad");
+    let gradient = ctx.level_on_render.load_member("MossDropGrad");
     let dist = geom.dist / 20.0;
     let mut depth_offset = 0i32;
     let mut moss_length = lerp_f32(60.0, 120.0, ctx.rng.random(100) as f32 / 100.0);

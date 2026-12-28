@@ -36,7 +36,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                     b: 107,
                 };
                 let source = level_on_render
-                    .load_asset("lavendersGraf")
+                    .load_member("lavendersGraf")
                     .ok_or_else(|| anyhow::anyhow!("lavendersGraf asset missing"))?;
                 if flip {
                     let quad = rect.vert_flip_quad();
@@ -49,7 +49,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                     );
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("lavendersGrad")
+                            .load_member("lavendersGrad")
                             .ok_or_else(|| anyhow::anyhow!("lavendersGrad asset missing"))?;
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
@@ -65,7 +65,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("lavendersGrad")
+                            .load_member("lavendersGrad")
                             .ok_or_else(|| anyhow::anyhow!("lavendersGrad asset missing"))?;
                         copy_gradient_asset_rect(
                             frames,
@@ -80,7 +80,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                 }
 
                 let flowers = level_on_render
-                    .load_asset("lavendersFlowers")
+                    .load_member("lavendersFlowers")
                     .ok_or_else(|| anyhow::anyhow!("lavendersFlowers asset missing"))?;
                 let px = point.x.round() as i32;
                 let py = point.y.round() as i32;

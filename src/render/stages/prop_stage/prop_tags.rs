@@ -1,7 +1,7 @@
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::geometry::Vec2;
 use crate::geometry::quad_center;
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CircularSignKind {
@@ -24,7 +24,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) {
 }
 
 fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularSignKind) {
-    let Some(signs) = ctx.level_on_render.load_asset("circularSigns") else {
+    let Some(signs) = ctx.level_on_render.load_member("circularSigns") else {
         return;
     };
     let rnd = ctx.rng.random(14);
@@ -99,7 +99,7 @@ fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularS
         Some(second),
     );
 
-    let Some(gradient) = ctx.level_on_render.load_asset("circleSignGrad") else {
+    let Some(gradient) = ctx.level_on_render.load_member("circleSignGrad") else {
         return;
     };
     let gradient_source = LRect {
@@ -133,7 +133,7 @@ fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularS
 }
 
 fn larger_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, is_b: bool) {
-    let Some(signs) = ctx.level_on_render.load_asset("largerSigns") else {
+    let Some(signs) = ctx.level_on_render.load_member("largerSigns") else {
         return;
     };
     let rnd = ctx.rng.random(14);
@@ -211,7 +211,7 @@ fn larger_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, is_b: bool) {
         }),
     );
 
-    let Some(base_gradient) = ctx.level_on_render.load_asset("largeSignGrad") else {
+    let Some(base_gradient) = ctx.level_on_render.load_member("largeSignGrad") else {
         return;
     };
     let mut gradient = base_gradient.as_ref().clone();

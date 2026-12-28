@@ -110,7 +110,7 @@ pub(in crate::render::stages::effect_stage) fn render_orblings(
                 let pt = points[t - 1];
                 if rng.random(15) == 1 {
                     let orb = level_on_render
-                        .load_asset("orblingGraf")
+                        .load_member("orblingGraf")
                         .ok_or_else(|| anyhow!("orblingGraf asset missing"))?;
                     let rect = LRect::from_points(
                         pt - Vec2::new(5.0, 7.0),

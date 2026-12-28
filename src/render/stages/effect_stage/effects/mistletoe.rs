@@ -57,7 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_mistletoe(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("mistletoeGraf2")
+                .load_member("mistletoeGraf2")
                 .ok_or_else(|| anyhow::anyhow!("mistletoeGraf2 asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_mistletoe(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("mistletoeGrad2")
+                    .load_member("mistletoeGrad2")
                     .ok_or_else(|| anyhow::anyhow!("mistletoeGrad2 asset missing"))?;
                 if flip {
                     frames.paint_root_effect_color_quad(

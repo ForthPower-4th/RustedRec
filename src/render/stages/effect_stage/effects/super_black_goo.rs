@@ -3,7 +3,6 @@ use anyhow::Result;
 use crate::geometry::{IVec2, Vec2, tile_center};
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::level::{GeoType, LevelObject};
-use crate::render::image::Ink;
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
@@ -11,7 +10,7 @@ use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 pub(in crate::render::stages::effect_stage) fn render_super_black_goo(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
-) -> Result<()> {
+) -> Result<ImageRGB> {
     let mut green_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
     let mut red_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
     let level = context.level_on_render.level;
@@ -149,23 +148,19 @@ pub(in crate::render::stages::effect_stage) fn render_super_black_goo(
         r: 2000,
         b: 1200,
     };
-    frames.paint_layer_copy(
+    frames.paint_layer_transparent(
         0,
         &green_overlay,
         full,
         full,
-        Ink::BackgroundTransparent,
         Some(ColorRGB::new(0, 255, 0)),
     );
-    frames.paint_layer_copy(
+    frames.paint_layer_transparent(
         0,
         &red_overlay,
         full,
         full,
-        Ink::BackgroundTransparent,
         Some(ColorRGB::new(255, 0, 0)),
     );
-    // See `black_goo.rs`: C# leaves `blackOutImg2` alive for `renderLightStart`.
-    frames.black_goo_overlay = Some(red_overlay);
-    Ok(())
+    Ok(red_overlay)
 }

@@ -1,16 +1,21 @@
 use crate::database;
 use crate::geometry::{FINAL_HEIGHT, FINAL_WIDTH};
-use crate::image_util::Image1;
-use crate::image_util::{ColorRGB, ImageRGB};
+use crate::image_util::{Image1, Image8};
+use crate::image_util::{ColorRGB, ImageRGB, blend_channel};
 use crate::level::Level;
-use crate::render::stages::structs::FinalFrames;
 
 pub struct ColorsStage {
-    pub(crate) finals: FinalFrames,
+    pub final_image: ImageRGB,
+    pub final_decal_image: ImageRGB,
+    pub shadow_image: ImageRGB,
+    pub fog_image: ImageRGB,
+    pub flattened_gradient_a: Image8,
+    pub flattened_gradient_b: Image8,
+    pub any_decals: bool,
 }
 
 pub struct FinishedStage {
-    pub(crate) finals: FinalFrames,
+    image: ImageRGB,
 }
 
 impl ColorsStage {
@@ -20,18 +25,28 @@ impl ColorsStage {
         grime_on_gradients: bool,
         bkg_fix: bool,
     ) -> FinishedStage {
-        let mut finals = self.finals;
+        let ColorsStage{
+            mut final_image,
+            final_decal_image,
+            shadow_image,
+            fog_image,
+            flattened_gradient_a,
+            flattened_gradient_b,
+            any_decals,
+        } = self;
+        let fog_dpts_l: Vec<ColorRGB> = fog_depth_samples().into_iter().rev().collect();
+        let mut decal_colors = Vec::new();
+        let mut rain_bow_mask = Image1::new(FINAL_WIDTH, FINAL_HEIGHT, true);
         {
-            let final_image = &mut finals.final_image;
-            let final_decal_image = &finals.final_decal_image;
-            let shadow = &finals.shadow_image;
-            let fog = &finals.fog_image;
-            let gradient_a = &finals.flattened_gradient_a;
-            let gradient_b = &finals.flattened_gradient_b;
-            let fog_dpts_l = &finals.fog_dpts_l;
-            let decal_colors = &mut finals.decal_colors;
-            let rain_bow_mask = &mut finals.rain_bow_mask;
-            let any_decals = finals.any_decals;
+            let final_image = &mut final_image;
+            let final_decal_image = &final_decal_image;
+            let shadow = &shadow_image;
+            let fog = &fog_image;
+            let gradient_a = &flattened_gradient_a;
+            let gradient_b = &flattened_gradient_b;
+            let fog_dpts_l = &fog_dpts_l;
+            let decal_colors = &mut decal_colors;
+            let rain_bow_mask = &mut rain_bow_mask;
 
             if bkg_fix && decal_colors.is_empty() {
                 decal_colors.push(ColorRGB::WHITE);
@@ -49,7 +64,7 @@ impl ColorsStage {
             for y in 0..FINAL_HEIGHT {
                 for x in 0..FINAL_WIDTH {
                     let index = y * FINAL_WIDTH + x;
-                    let get_color = final_image.data[index];
+                    let get_color = final_image.pixels()[index];
                     if get_color == ColorRGB::WHITE {
                         continue;
                     }
@@ -57,14 +72,14 @@ impl ColorsStage {
                         continue;
                     }
                     if get_color == ColorRGB::new(0, 11, 0) {
-                        final_image.data[index] = ColorRGB::new(10, 0, 0);
+                        final_image.set_pixel(x as i32, y as i32, ColorRGB::new(10, 0, 0));
                         continue;
                     }
                     let fg_dp = fog_dpts_l
                         .iter()
-                        .position(|color| *color == fog.data[index])
+                        .position(|color| *color == fog.pixels()[index])
                         .map_or(0, |position| position + 1) as i32;
-                    let mut fog_fac = (255.0 - fog.data[index].r as f32) / 255.0;
+                    let mut fog_fac = (255.0 - fog.pixels()[index].r as f32) / 255.0;
                     fog_fac = (fog_fac - 0.0275) * (1.0 / 0.9411);
 
                     let mut rain_bow_fac = 0.0f32;
@@ -82,7 +97,7 @@ impl ColorsStage {
                             let nx = (x as i32 + dx).clamp(0, 1339) as usize;
                             let ny = (y as i32 + dy).clamp(0, 799) as usize;
                             let mut other_fog_fac = (255.0
-                                - fog.data[ny * FINAL_WIDTH + nx].r
+                                - fog.pixels()[ny * FINAL_WIDTH + nx].r
                                     as f32)
                                 / 255.0;
                             other_fog_fac = (other_fog_fac - 0.0275) * (1.0 / 0.9411);
@@ -98,7 +113,7 @@ impl ColorsStage {
                     let rain_bow_fac = fog_fac <= 0.2 && rain_bow_fac > 5.0;
                     let (pal_col, effect_color, dark) = palette_for(get_color);
                     let mut red = (pal_col as i32 - 1) * 30 + fg_dp;
-                    if shadow.data[index] != ColorRGB::BLACK {
+                    if shadow.pixels()[index] != ColorRGB::BLACK {
                         red += 90;
                     }
                     let mut green_col = effect_color as i32;
@@ -117,15 +132,15 @@ impl ColorsStage {
                         if effect_color == 3 {
                             blue = get_color.r;
                         } else if effect_color == 1 {
-                            blue = 255 - gradient_a.data[index];
+                            blue = 255 - gradient_a.pixels()[index];
                         } else {
-                            blue = 255 - gradient_b.data[index];
+                            blue = 255 - gradient_b.pixels()[index];
                         }
                         if bkg_fix && blue == 255 {
                             blue = 254;
                         }
                     } else if any_decals {
-                        let decal_color = final_decal_image.data[index];
+                        let decal_color = final_decal_image.pixels()[index];
                         if decal_color != ColorRGB::WHITE {
                             if decal_color == rainbow_decal_color {
                                 if grime_active
@@ -148,21 +163,25 @@ impl ColorsStage {
                             }
                         }
                     }
-                    final_image.data[index] = ColorRGB::new(
-                        red.clamp(0, 255) as u8,
-                        (green_col + dark as i32 * 16).clamp(0, 255) as u8,
-                        blue,
+                    final_image.set_pixel(
+                        x as i32,
+                        y as i32,
+                        ColorRGB::new(
+                            red.clamp(0, 255) as u8,
+                            (green_col + dark as i32 * 16).clamp(0, 255) as u8,
+                            blue,
+                        ),
                     );
                 }
             }
         }
-        FinishedStage { finals }
+        FinishedStage { image: final_image }
     }
 }
 
 impl FinishedStage {
     pub fn into_image(self) -> ImageRGB {
-        self.finals.final_image
+        self.image
     }
 
     pub fn into_image_with_text(
@@ -191,7 +210,7 @@ fn is_pixel_rainbowed(image: &ImageRGB, px: i32, py: i32) -> bool {
     {
         return false;
     }
-    let color = image.data[y * FINAL_WIDTH + x];
+    let color = image.pixels()[y * FINAL_WIDTH + x];
     if color == ColorRGB::WHITE {
         return false;
     }
@@ -205,17 +224,21 @@ fn rainbowify_pixel(image: &mut ImageRGB, mask: &mut Image1, x: usize, y: usize)
         return;
     }
     if !is_pixel_rainbowed(image, q - 1, c) {
-        let index =
-            (c as usize - 1) * FINAL_WIDTH + (q as usize - 2);
-        image.data[index].g = image.data[index].g.saturating_add(4);
+        let px = q - 2;
+        let py = c - 1;
+        let mut color = image.get_or_white(px, py);
+        color.g = color.g.saturating_add(4);
+        image.set_pixel(px, py, color);
     }
     if !is_pixel_rainbowed(image, q, c - 1) {
-        let index =
-            (c as usize - 2) * FINAL_WIDTH + (q as usize - 1);
-        image.data[index].g = image.data[index].g.saturating_add(4);
+        let px = q - 1;
+        let py = c - 2;
+        let mut color = image.get_or_white(px, py);
+        color.g = color.g.saturating_add(4);
+        image.set_pixel(px, py, color);
     }
-    mask.set(q, c - 1, false);
-    mask.set(q - 1, c, false);
+    mask.set_pixel(q, c - 1, false);
+    mask.set_pixel(q - 1, c, false);
 }
 
 fn palette_for(color: ColorRGB) -> (u8, u8, u8) {
@@ -269,4 +292,19 @@ fn palette_for(color: ColorRGB) -> (u8, u8, u8) {
         effect = 3;
     }
     (pal, effect, dark)
+}
+
+fn fog_depth_samples() -> [ColorRGB; 30] {
+    let mut values = [ColorRGB::WHITE; 30];
+    for k in 0..30 {
+        values[k] = ColorRGB::WHITE;
+        for value in &mut values {
+            *value = ColorRGB::new(
+                blend_channel(0, value.r as i32, 0.05) as u8,
+                blend_channel(0, value.g as i32, 0.05) as u8,
+                blend_channel(0, value.b as i32, 0.05) as u8,
+            );
+        }
+    }
+    values
 }

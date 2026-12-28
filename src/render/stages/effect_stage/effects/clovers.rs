@@ -26,7 +26,7 @@ pub(in crate::render::stages::effect_stage) fn render_clovers(
             .map(|i| {
                 tile_context
                     .level_on_render
-                    .load_asset(&format!("CloverRoot{i}"))
+                    .load_member(&format!("CloverRoot{i}"))
             })
             .collect::<Option<Vec<_>>>()
             .ok_or_else(|| anyhow::anyhow!("CloverRoot asset missing"))?;
@@ -34,7 +34,7 @@ pub(in crate::render::stages::effect_stage) fn render_clovers(
             .map(|i| {
                 tile_context
                     .level_on_render
-                    .load_asset(&format!("CloverRoot{i}G"))
+                    .load_member(&format!("CloverRoot{i}G"))
             })
             .collect::<Option<Vec<_>>>()
             .ok_or_else(|| anyhow::anyhow!("CloverRoot gradient asset missing"))?;
@@ -124,19 +124,19 @@ pub(in crate::render::stages::effect_stage) fn render_clovers(
 
         let leaf3 = tile_context
             .level_on_render
-            .load_asset("3LCloverGraf")
+            .load_member("3LCloverGraf")
             .ok_or_else(|| anyhow::anyhow!("3LCloverGraf asset missing"))?;
         let leaf3_grad = tile_context
             .level_on_render
-            .load_asset("3LCloverGrad")
+            .load_member("3LCloverGrad")
             .ok_or_else(|| anyhow::anyhow!("3LCloverGrad asset missing"))?;
         let leaf4 = tile_context
             .level_on_render
-            .load_asset("4LCloverGraf")
+            .load_member("4LCloverGraf")
             .ok_or_else(|| anyhow::anyhow!("4LCloverGraf asset missing"))?;
         let leaf4_grad = tile_context
             .level_on_render
-            .load_asset("4LCloverGrad")
+            .load_member("4LCloverGrad")
             .ok_or_else(|| anyhow::anyhow!("4LCloverGrad asset missing"))?;
 
         for_each_standard_erosion_point(

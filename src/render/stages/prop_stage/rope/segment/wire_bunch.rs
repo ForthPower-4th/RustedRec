@@ -1,7 +1,6 @@
 use crate::image_util::LRect;
-use crate::render::image::Ink;
 use crate::geometry;
-use crate::render::stages::prop_stage::model::{PropCtx, WireBunchSav};
+use crate::render::stages::prop_stage::structs::{PropCtx, WireBunchSav};
 use crate::geometry::Vec2;
 
 use super::{clamp_layer_index, quad_points};
@@ -133,7 +132,7 @@ fn draw_wire_bunch(
     state.last_pos = pos;
     state.last_dir = dir;
 
-    if let Some(image) = ctx.level_on_render.load_asset(if name == "wire bunch" {
+    if let Some(image) = ctx.level_on_render.load_member(if name == "wire bunch" {
         "wireBunchGraf"
     } else {
         "wireBunchGraf2"
@@ -166,12 +165,11 @@ fn draw_wire_bunch(
                     b: (a + 1) * 7,
                 }
             };
-            ctx.frames.paint_layer_quad_copy(
+            ctx.frames.paint_layer_quad_transparent(
                 depth,
                 image.as_ref(),
                 quad,
                 source,
-                Ink::BackgroundTransparent,
                 None,
             );
         }
@@ -200,7 +198,7 @@ fn draw_bezier_wire(
     let mut last_dir = start_dir;
     let mut last_pos = a - start_dir;
     let mut last_perp = geometry::give_dir_for_90_degr_to_line(last_pos, a);
-    let Some(image) = ctx.level_on_render.load_asset("thickWireGraf") else {
+    let Some(image) = ctx.level_on_render.load_member("thickWireGraf") else {
         return;
     };
     for i in 1..=repeats {
@@ -220,7 +218,7 @@ fn draw_bezier_wire(
         let my_dp = geometry::lerp_f32(a_dp as f32, b_dp as f32, f).round() as i32;
         for i2 in 1..=3 {
             if my_dp + i2 <= 30 {
-                ctx.frames.paint_layer_quad_copy(
+                ctx.frames.paint_layer_quad_transparent(
                     my_dp + i2 - 1,
                     image.as_ref(),
                     quad,
@@ -230,7 +228,6 @@ fn draw_bezier_wire(
                         r: 4,
                         b: i2 * 4,
                     },
-                    Ink::BackgroundTransparent,
                     None,
                 );
             } else {

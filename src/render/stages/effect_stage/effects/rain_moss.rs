@@ -46,7 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_rain_moss(
                     b: 25,
                 };
                 let source = level_on_render
-                    .load_asset("rainMossGraf")
+                    .load_member("rainMossGraf")
                     .ok_or_else(|| anyhow::anyhow!("rainMossGraf asset missing"))?;
                 frames.paint_layer_quad(
                     depth,
@@ -58,7 +58,7 @@ pub(in crate::render::stages::effect_stage) fn render_rain_moss(
 
                 if gradient_layer < 2 {
                     let gradient = level_on_render
-                        .load_asset("softBrush1")
+                        .load_member("softBrush1")
                         .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?;
                     let second_direction =
                         Vec2::from_clockwise_degrees(rng.random(360) as f32);

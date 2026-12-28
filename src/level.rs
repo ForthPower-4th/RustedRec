@@ -88,11 +88,11 @@ pub(crate) struct TileInfo {
 }
 #[derive(Debug, Clone, Default, Eq, PartialEq, Hash)]
 pub struct LevelCell {
-    pub geo: GeoType,
+    pub(crate) geo: GeoType,
     pub level_object: LevelObject,
     pub material: Material,
-    pub tile: Option<TileInfo>,
-    pub tile_head: Option<&'static Tile>,
+    pub(crate) tile: Option<TileInfo>,
+    pub(crate) tile_head: Option<&'static Tile>,
 }
 impl LevelCell {
     pub fn add(&mut self, obj: LevelObject) {
@@ -253,10 +253,10 @@ pub enum CustomValue {
     Num(i32),
 }
 pub struct Effect {
-    pub init: &'static EffectInit,
+    pub(crate) init: &'static EffectInit,
     pub layer: Option<EffectLayerMode>,
     // None : do not support plant_color option
-    pub plant_color: Option<PlantColor>,
+    pub(crate) plant_color: Option<PlantColor>,
     pub affect_gradient_and_decals: Option<bool>,
     pub is_3d: bool,
     pub seed: usize,
@@ -265,7 +265,7 @@ pub struct Effect {
     pub custom_values: Box<[CustomValue]>,
 }
 impl Effect {
-    pub fn new(width: usize, height: usize, init: &'static EffectInit) -> Self {
+    pub(crate) fn new(width: usize, height: usize, init: &'static EffectInit) -> Self {
         let custom_values = init
             .custom_configs
             .iter()
@@ -349,8 +349,8 @@ impl Level {
     pub fn get_level_cell(&self, layer: usize, x: usize, y: usize) -> &LevelCell {
         &self.layers[layer * self.width * self.height + x * self.height + y]
     }
-    pub fn level_size_tiles(&self) -> IVec2 {
-        IVec2::new(self.width as i32, self.height as i32)
+    pub fn level_size_tiles(&self) -> UVec2 {
+        UVec2::new(self.width, self.height)
     }
     pub fn within_level_bounds(&self, world_tile: IVec2) -> bool {
         world_tile.x >= 0
@@ -399,7 +399,7 @@ impl Level {
 /// C# `LevelLoadResult` (`ILevelFileFormat.cs`): the loaded level plus the
 /// assets that could not be resolved from the databases.
 pub struct LevelLoadResult {
-    pub level: Level,
+    pub(crate) level: Level,
     pub had_unrecognized_assets: bool,
     pub unrecognized_materials: Vec<String>,
     pub unrecognized_tiles: Vec<String>,

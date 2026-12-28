@@ -2,7 +2,7 @@ use anyhow::Result;
 
 use crate::database::effects_database::EffectLayerMode;
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
-use crate::render::image::{CopyParams, Ink, copy_pixels32};
+use crate::render::image::{copy_pixels32, copy_pixels32_transparent};
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -49,19 +49,13 @@ pub(in crate::render::stages::effect_stage) fn render_super_melt(
                 // non-white pixels over it in white.
                 let cp_rect = LRect::from_size(maskimg.width, maskimg.height);
                 let mut cpimg = ImageRGB::filled(maskimg.width, maskimg.height, ColorRGB::WHITE);
-                copy_pixels32(
-                    &mut cpimg,
-                    &frames.layers[lr],
-                    cp_rect,
-                    rct,
-                    &CopyParams::new(Ink::Copy, None),
-                );
-                copy_pixels32(
+                copy_pixels32(&mut cpimg, &frames.layers[lr], cp_rect, rct, None);
+                copy_pixels32_transparent(
                     &mut cpimg,
                     maskimg,
                     cp_rect,
                     mask_rect,
-                    &CopyParams::new(Ink::BackgroundTransparent, Some(ColorRGB::WHITE)),
+                    Some(ColorRGB::WHITE),
                 );
 
                 let mvdown = rng.random(7) as f32 * strength / 100.0;
@@ -72,25 +66,23 @@ pub(in crate::render::stages::effect_stage) fn render_super_melt(
                 if grad_af {
                     for y in 0..height {
                         for x in 0..width {
-                            let index = (y * width + x) as usize;
                             let sx = rct.l + x;
                             let sy = rct.t + y;
                             if let Some(value) = frames.gradient_a[lr].get_pixel(sx, sy) {
-                                cpaimg.data[index] = ColorRGB::new(value, value, value);
+                                cpaimg.set_pixel(x, y, ColorRGB::new(value, value, value));
                             }
                             if let Some(value) = frames.gradient_b[lr].get_pixel(sx, sy) {
-                                cpbimg.data[index] = ColorRGB::new(value, value, value);
+                                cpbimg.set_pixel(x, y, ColorRGB::new(value, value, value));
                             }
-                            cpdcimg.data[index] = frames.decals[lr].get_or_white(sx, sy);
+                            cpdcimg.set_pixel(x, y, frames.decals[lr].get_or_white(sx, sy));
                         }
                     }
                     for y in 0..height {
                         for x in 0..width {
                             if maskimg.get_or_white(x, y) != ColorRGB::WHITE {
-                                let index = (y * width + x) as usize;
-                                cpaimg.data[index] = ColorRGB::WHITE;
-                                cpbimg.data[index] = ColorRGB::WHITE;
-                                cpdcimg.data[index] = ColorRGB::WHITE;
+                                cpaimg.set_pixel(x, y, ColorRGB::WHITE);
+                                cpbimg.set_pixel(x, y, ColorRGB::WHITE);
+                                cpdcimg.set_pixel(x, y, ColorRGB::WHITE);
                             }
                         }
                     }

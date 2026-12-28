@@ -35,7 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_rubble(
                 );
                 let variant = rng.random(4);
                 let source = level_on_render
-                    .load_asset(&format!("rubbleGraf{variant}"))
+                    .load_member(&format!("rubbleGraf{variant}"))
                     .ok_or_else(|| anyhow::anyhow!("rubbleGraf{variant} asset missing"))?;
                 let full = LRect {
                     l: 0,

@@ -2,11 +2,10 @@ use anyhow::Result;
 
 use crate::database::prop_database::{CustomRopeInfo, PropColorTreatment, PropFlags, PropInit};
 use crate::image_util::LRect;
-use crate::render::image::Ink;
 use crate::geometry::Vec2;
 
 use crate::geometry;
-use super::super::model::{PropCtx, PropDrawItem};
+use super::super::structs::{PropCtx, PropDrawItem};
 use super::super::standard::bevel;
 
 /// C# `renderRope`'s customRope branch and `renderCustomRopeSegment`.
@@ -129,12 +128,11 @@ fn render_segment(
             let depth = dp as usize;
             match init.color_treatment {
                 PropColorTreatment::Standard => {
-                    ctx.frames.paint_layer_quad_copy(
+                    ctx.frames.paint_layer_quad_transparent(
                         depth,
                         image,
                         quad,
                         source,
-                        Ink::BackgroundTransparent,
                         None,
                     );
                     if effect_a || effect_b {
@@ -184,12 +182,11 @@ fn render_segment(
                     r: source.r + mask_offset,
                     b: source.b,
                 };
-                ctx.frames.paint_decal_quad_copy(
+                ctx.frames.paint_decal_quad_transparent(
                     depth,
                     image,
                     quad,
                     mask_source,
-                    Ink::BackgroundTransparent,
                     None,
                 );
             }

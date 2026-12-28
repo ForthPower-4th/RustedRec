@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 
 use crate::database;
-use crate::database::loader;
+use crate::render::do_render::AssetStore;
 use crate::database::tile_database::Tile;
 use crate::geometry::{IVec2, TILE_SIZE, Vec2};
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
@@ -22,6 +22,7 @@ pub(super) fn draw(
     item: DrawItem,
     depth: usize,
     material_fixes: bool,
+    assets: &AssetStore,
 ) -> Result<()> {
     let cell = level.get_level_cell(item.layer, item.ax, item.ay);
     let material = level.material_id(cell);
@@ -54,8 +55,8 @@ pub(super) fn draw(
         } else {
             "tileSetBigMetalFloor".to_owned()
         };
-        if loader().has_member(&name) {
-            let image = loader().load_member(&name);
+        if assets.has_member(&name) {
+            let image = assets.load_member(&name);
             let tile = Tile::synthetic_voxel_struct(&name, 1, 1, &[6, 1, 1, 1, 1], 1, 1);
             draw_tile_layer(target, &tile, image.as_ref(), item.q, item.c, depth, None);
         }
@@ -76,8 +77,8 @@ pub(super) fn draw(
     if depth == 0 {
         if let Some(modder) = info.texture_tiling() {
             let texture_name = format!("{mat}Texture");
-            if loader().has_member(&texture_name) {
-                let texture = loader().load_member(&texture_name);
+            if assets.has_member(&texture_name) {
+                let texture = assets.load_member(&texture_name);
                 let source = if mat == "Bricks" || modder == 1 {
                     LRect {
                         l: 0,
@@ -117,8 +118,8 @@ pub(super) fn draw(
     } else {
         format!("tileSet{mat}")
     };
-    if loader().has_member(&tile_set_name) {
-        let tile_set = loader().load_member(&tile_set_name);
+    if assets.has_member(&tile_set_name) {
+        let tile_set = assets.load_member(&tile_set_name);
         if geo == GeoType::Solid {
             for (dirs, gt_at_v, offset) in [
                 (
@@ -288,8 +289,7 @@ pub(super) fn draw(
                         && (px as usize) < cut_target.width
                         && (py as usize) < cut_target.height
                     {
-                        cut_target.data[py as usize * cut_target.width + px as usize] =
-                            ColorRGB::WHITE;
+                        cut_target.set_pixel(px, py, ColorRGB::WHITE);
                     }
                 }
             }
@@ -314,6 +314,7 @@ pub(super) fn draw_stained_glass(
     layer: usize,
     items: &[DrawItem],
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let tile_size = TILE_SIZE as i32;
     let dp = layer * 10;
@@ -334,8 +335,8 @@ pub(super) fn draw_stained_glass(
             stained_glass_options(level, item.ax, item.ay);
 
         // Platform base: C# `drawATileTile(..., #nm:"SGFL", #repeatL:[10], ...)`.
-        if geo == GeoType::Platform && loader().has_member("SGFL") {
-            let image = loader().load_member("SGFL");
+        if geo == GeoType::Platform && assets.has_member("SGFL") {
+            let image = assets.load_member("SGFL");
             let source = LRect {
                 l: 0,
                 t: 1,
@@ -372,18 +373,18 @@ pub(super) fn draw_stained_glass(
             b: tile_size,
         };
 
-        if loader().has_member(&socket_name) {
-            let socket = loader().load_member(&socket_name);
+        if assets.has_member(&socket_name) {
+            let socket = assets.load_member(&socket_name);
             let green = Some(ColorRGB::new(0, 255, 0));
             frames.paint_layer(dp, socket.as_ref(), source, dest, green);
             frames.paint_layer(dp + 1, socket.as_ref(), source, dest, green);
         }
-        if loader().has_member(&body_name) {
-            let body = loader().load_member(&body_name);
+        if assets.has_member(&body_name) {
+            let body = assets.load_member(&body_name);
             frames.paint_layer(dp + 1, body.as_ref(), source, dest, None);
         }
-        if loader().has_member(&gradient_name) {
-            let gradient = loader().load_member(&gradient_name);
+        if assets.has_member(&gradient_name) {
+            let gradient = assets.load_member(&gradient_name);
             frames.paint_gradient_rect(true, dp + 1, gradient.as_ref(), source, dest);
             frames.paint_gradient_rect(false, dp + 1, gradient.as_ref(), source, dest);
         }

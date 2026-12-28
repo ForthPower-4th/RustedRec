@@ -58,7 +58,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("giantMushroomGraf")
+                .load_member("giantMushroomGraf")
                 .ok_or_else(|| anyhow::anyhow!("giantMushroomGraf asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -75,7 +75,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("giantMushroomGrad")
+                    .load_member("giantMushroomGrad")
                     .ok_or_else(|| anyhow::anyhow!("giantMushroomGrad asset missing"))?;
                 let gradient_point = depth_pnt(point, depth as i32 - 5);
                 let gradient_rect =

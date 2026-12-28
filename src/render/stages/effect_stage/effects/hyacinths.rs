@@ -42,7 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_hyacinths(
                     angle,
                 );
                 let source = level_on_render
-                    .load_asset("hyacinthGraf")
+                    .load_member("hyacinthGraf")
                     .ok_or_else(|| anyhow::anyhow!("hyacinthGraf asset missing"))?;
                 frames.paint_layer_quad(
                     depth,
@@ -53,7 +53,7 @@ pub(in crate::render::stages::effect_stage) fn render_hyacinths(
                 );
                 if gradient_layer < 2 {
                     let gradient = level_on_render
-                        .load_asset("hyacinthGrad")
+                        .load_member("hyacinthGrad")
                         .ok_or_else(|| anyhow::anyhow!("hyacinthGrad asset missing"))?;
                     frames.paint_effect_color_quad(
                         gradient_layer == 0,

@@ -6,7 +6,7 @@ use anyhow::{Result, anyhow};
 use crate::image_util::ColorRGB;
 use crate::lingo::LingoNode;
 
-pub(crate) mod assets_loader;
+pub(crate) mod cast_files;
 pub(crate) mod drizzle_configs_loader;
 pub mod effects_database;
 pub mod lightmap;
@@ -93,7 +93,3 @@ pub(crate) fn effects_database() -> &'static effects_database::EffectsDatabase {
 
 pub(crate) static CAST_PATH: &str = "assets/drizzle-cast";
 
-static LOADER: LazyLock<assets_loader::Loader> = LazyLock::new(assets_loader::Loader::new);
-pub(crate) fn loader() -> &'static assets_loader::Loader {
-    &LOADER
-}

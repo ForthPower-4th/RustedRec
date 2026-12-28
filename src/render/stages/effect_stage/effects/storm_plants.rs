@@ -44,7 +44,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                         b: 100,
                     };
                     let source = level_on_render
-                        .load_asset("StormPlantGraf")
+                        .load_member("StormPlantGraf")
                         .ok_or_else(|| anyhow::anyhow!("StormPlantGraf asset missing"))?;
 
                     if flip {
@@ -91,7 +91,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                         }
                         if gradient_layer < 2 {
                             let gradient = level_on_render
-                                .load_asset("StormPlantGrad")
+                                .load_member("StormPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("StormPlantGrad asset missing")
                                 })?;
@@ -147,7 +147,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                         }
                         if gradient_layer < 2 {
                             let gradient = level_on_render
-                                .load_asset("StormPlantGrad")
+                                .load_member("StormPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("StormPlantGrad asset missing")
                                 })?;

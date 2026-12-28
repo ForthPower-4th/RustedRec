@@ -46,7 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_lollipop_mold(
                         ang,
                     );
                     let stem = level_on_render
-                        .load_asset("pxl")
+                        .load_member("pxl")
                         .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
                     frames.paint_layer_quad(
                         depth,
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_lollipop_mold(
                         ang,
                     );
                     let source = level_on_render
-                        .load_asset("lollipopMoldGraf")
+                        .load_member("lollipopMoldGraf")
                         .ok_or_else(|| anyhow::anyhow!("lollipopMoldGraf asset missing"))?;
                     let source_rect = LRect {
                         l: 20 * rnd,

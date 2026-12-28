@@ -57,7 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_high_fern(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("highFernGraf")
+                .load_member("highFernGraf")
                 .ok_or_else(|| anyhow::anyhow!("highFernGraf asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_high_fern(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("highFernGrad3")
+                    .load_member("highFernGrad3")
                     .ok_or_else(|| anyhow::anyhow!("highFernGrad3 asset missing"))?;
                 if flip {
                     frames.paint_root_effect_color_quad(

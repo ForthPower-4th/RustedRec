@@ -42,7 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_orb_plants(
                     angle,
                 );
                 let source = level_on_render
-                    .load_asset("orbPlantGraf")
+                    .load_member("orbPlantGraf")
                     .ok_or_else(|| anyhow::anyhow!("orbPlantGraf asset missing"))?;
                 frames.paint_layer_quad(
                     depth,
@@ -53,7 +53,7 @@ pub(in crate::render::stages::effect_stage) fn render_orb_plants(
                 );
                 if gradient_layer < 2 {
                     let gradient = level_on_render
-                        .load_asset("orbPlantGrad")
+                        .load_member("orbPlantGrad")
                         .ok_or_else(|| anyhow::anyhow!("orbPlantGrad asset missing"))?;
                     frames.paint_effect_color_quad(
                         gradient_layer == 0,

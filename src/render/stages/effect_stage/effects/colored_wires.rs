@@ -4,7 +4,6 @@ use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{grid_pos, tile_center, IVec2, LRect, Vec2};
 use crate::image_util::{ColorRGB, ImageRGB};
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::{EffectFatness, EffectParams};
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -187,12 +186,11 @@ pub(in crate::render::stages::effect_stage) fn render_colored_wires(
         }
 
         if goodstops == 2 {
-            frames.paint_layer_copy(
+            frames.paint_layer_transparent(
                 d as usize,
                 &wire_image,
                 wire_image.rect(),
                 wire_image.rect(),
-                Ink::BackgroundTransparent,
                 Some(color),
             );
             if gradient_layer < 2 {

@@ -46,21 +46,21 @@ pub(in crate::render::stages::effect_stage) fn render_mosaic_plants(
 
         for x in 0..size.x {
             for y in 0..size.y {
-                let value = matrix.get_value(x as usize, y as usize);
+                let value = matrix.get_value(x, y);
                 if value <= 0.0 {
                     continue;
                 }
                 let mut test = true;
-                if x > 0 && matrix.get_value((x - 1) as usize, y as usize) > value {
+                if x > 0 && matrix.get_value(x - 1, y) > value {
                     test = false;
                 }
-                if x + 1 < size.x && matrix.get_value((x + 1) as usize, y as usize) > value {
+                if x + 1 < size.x && matrix.get_value(x + 1, y) > value {
                     test = false;
                 }
-                if y > 0 && matrix.get_value(x as usize, (y - 1) as usize) > value {
+                if y > 0 && matrix.get_value(x, y - 1) > value {
                     test = false;
                 }
-                if y + 1 < size.y && matrix.get_value(x as usize, (y + 1) as usize) > value {
+                if y + 1 < size.y && matrix.get_value(x, y + 1) > value {
                     test = false;
                 }
                 if test {

@@ -91,7 +91,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_fungi_flowers(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("fungiFlowersGraf2")
+                .load_member("fungiFlowersGraf2")
                 .ok_or_else(|| anyhow::anyhow!("fungiFlowersGraf2 asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -106,7 +106,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_fungi_flowers(
             }
             let gradient = tile_context
                 .level_on_render
-                .load_asset("fungiFlowersGrad")
+                .load_member("fungiFlowersGrad")
                 .ok_or_else(|| anyhow::anyhow!("fungiFlowersGrad asset missing"))?;
             if flip {
                 frames.paint_root_effect_color_quad(

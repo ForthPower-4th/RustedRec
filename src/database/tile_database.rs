@@ -3,8 +3,8 @@ use log::warn;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
 
+use crate::database::cast_files::find_cast_member_file;
 use crate::database::get_data_path;
 use crate::database::parse_name_color_pair;
 use crate::database::drizzle_configs_loader::{DRIZZLE_CONFIG, DrizzleConfig};
@@ -475,38 +475,6 @@ fn init_tile_db(
         image_row_count,
         tags: tags.into_boxed_slice(),
     })
-}
-
-pub(crate) fn find_cast_member_file(name: &str) -> Option<PathBuf> {
-    let cast_root = crate::database::get_cast_path();
-
-    let mut files = Vec::new();
-    collect_cast_files(&cast_root, &mut files);
-    files.sort();
-    let name = name.to_ascii_lowercase();
-    let suffix = format!("_{name}");
-    files.into_iter().find(|path| {
-        path.file_name()
-            .and_then(|file_name| file_name.to_str())
-            .is_some_and(|file_name| {
-                let file_name = file_name.to_ascii_lowercase();
-                file_name == name || file_name.ends_with(&suffix)
-            })
-    })
-}
-
-fn collect_cast_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            collect_cast_files(&path, out);
-        } else {
-            out.push(path);
-        }
-    }
 }
 
 #[cfg(test)]

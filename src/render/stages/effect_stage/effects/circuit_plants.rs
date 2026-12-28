@@ -44,7 +44,7 @@ pub(in crate::render::stages::effect_stage) fn render_circuit_plants(
                         b: 100,
                     };
                     let source = level_on_render
-                        .load_asset("CircuitPlantGraf")
+                        .load_member("CircuitPlantGraf")
                         .ok_or_else(|| anyhow::anyhow!("CircuitPlantGraf asset missing"))?;
 
                     if flip {
@@ -91,7 +91,7 @@ pub(in crate::render::stages::effect_stage) fn render_circuit_plants(
                         }
                         if gradient_layer < 2 {
                             let gradient = level_on_render
-                                .load_asset("CircuitPlantGrad")
+                                .load_member("CircuitPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("CircuitPlantGrad asset missing")
                                 })?;
@@ -147,7 +147,7 @@ pub(in crate::render::stages::effect_stage) fn render_circuit_plants(
                         }
                         if gradient_layer < 2 {
                             let gradient = level_on_render
-                                .load_asset("CircuitPlantGrad")
+                                .load_member("CircuitPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("CircuitPlantGrad asset missing")
                                 })?;

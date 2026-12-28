@@ -57,7 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
             };
             let source = tile_context
                 .level_on_render
-                .load_asset("foliageGraf3")
+                .load_member("foliageGraf3")
                 .ok_or_else(|| anyhow::anyhow!("foliageGraf3 asset missing"))?;
             if flip {
                 frames.paint_layer_quad(
@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
             if gradient_layer < 2 {
                 let gradient = tile_context
                     .level_on_render
-                    .load_asset("foliageGrad3")
+                    .load_member("foliageGrad3")
                     .ok_or_else(|| anyhow::anyhow!("foliageGrad3 asset missing"))?;
                 if flip {
                     frames.paint_root_effect_color_quad(

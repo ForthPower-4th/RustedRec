@@ -2,14 +2,13 @@
 
 use anyhow::Result;
 
-use crate::database::loader;
 use crate::database::tile_database::Tile;
 use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::level::Level;
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2, look_at_point, move_to_point, tile_center};
-
+use crate::render::do_render::AssetStore;
 use super::DrawItem;
 use super::tiles;
 
@@ -32,14 +31,15 @@ fn draw_at(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     if pos.x < 0 || pos.y < 0 {
         return Ok(());
     }
     if let Some(front) = front.as_deref_mut() {
-        tiles::draw_tile_at_front(frames, front, level, layer, camera, pos, tile, rng)
+        tiles::draw_tile_at_front(frames, front, level, layer, camera, pos, tile, rng, assets)
     } else {
-        tiles::draw_tile_at(frames, level, layer, camera, pos, tile, rng)
+        tiles::draw_tile_at(frames, level, layer, camera, pos, tile, rng, assets)
     }
 }
 
@@ -51,6 +51,7 @@ fn temple_floor(
     camera: IVec2,
     item: DrawItem,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let Some(tile_category) = tiles::category("Temple Stone") else {
         return Ok(());
@@ -88,7 +89,7 @@ fn temple_floor(
         camera,
         IVec2::new(x, cl - 1),
         &tiles[tile_index],
-        rng,
+        rng, assets
     )?;
     if !next_is_floor {
         draw_at(
@@ -99,7 +100,7 @@ fn temple_floor(
             camera,
             IVec2::new(ql + 4, cl - 1),
             &tiles[7],
-            rng,
+            rng, assets
         )?;
     }
     Ok(())
@@ -111,12 +112,13 @@ fn big_western_sign(
     item: DrawItem,
     tag: &str,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let is_b = tag.eq_ignore_ascii_case("Big Western Sign B")
         || tag.eq_ignore_ascii_case("Big Western Sign Tilted B");
     let tilted = tag.eq_ignore_ascii_case("Big Western Sign Tilted")
         || tag.eq_ignore_ascii_case("Big Western Sign Tilted B");
-    let source = loader().load_member("bigWesternSigns");
+    let source = assets.load_member("bigWesternSigns");
     let rnd = rng.random(20);
     let sprite = LRect {
         l: (rnd - 1) * 36,
@@ -174,7 +176,7 @@ fn big_western_sign(
         middle - Vec2::new(25.0, 30.0),
         middle + Vec2::new(25.0, 30.0),
     );
-    let gradient_source = loader().load_member("bigSignGradient");
+    let gradient_source = assets.load_member("bigSignGradient");
     if is_b {
         super::tile_tags::paint_gradient_neighbors(
             &mut frames.gradient_b,
@@ -199,13 +201,14 @@ fn larger_sign(
     is_b: bool,
     is_station: bool,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let source_name = if is_station {
         "largerSignsStation"
     } else {
         "largerSigns"
     };
-    let source = loader().load_member(source_name);
+    let source = assets.load_member(source_name);
     let rnd = rng.random(14);
     let y = if is_station { 1 } else { 0 };
     let segment = LRect {
@@ -304,8 +307,8 @@ fn larger_sign(
             ColorRGB::new(255, 0, 255)
         }),
     );
-    if loader().has_member("largeSignGrad2") {
-        let gradient = loader().load_member("largeSignGrad2");
+    if assets.has_member("largeSignGrad2") {
+        let gradient = assets.load_member("largeSignGrad2");
         if is_b {
             super::tile_tags::paint_gradient_neighbors(
                 &mut frames.gradient_b,
@@ -330,6 +333,7 @@ fn chain_holder(
     layer: usize,
     item: DrawItem,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let Some(end) = level.chain_data.get(&(item.ax, item.ay, layer)) else {
         return;
@@ -350,7 +354,7 @@ fn chain_holder(
     let mut orientation = rng.random(2) - 1;
     let degrees = look_at_point(ps1, ps2);
     let step = rng.random(100) as f32 * 0.01;
-    let image = loader().load_member("bigChainSegment");
+    let image = assets.load_member("bigChainSegment");
     let target_layer = (layer * 10 + 2) as usize;
     for index in 1..=steps {
         let pos = ps1 + direction * 12.0 * (index as f32 - step);
@@ -392,7 +396,7 @@ fn chain_holder(
     }
 }
 
-fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng) {
+fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
     let dp = match layer {
         0 => 10,
         1 => 20,
@@ -403,7 +407,7 @@ fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rn
         item.c as f32,
     ));
     let rect = LRect::around(center, Vec2::new(23.0, 23.0));
-    let image = loader().load_member("fanBlade");
+    let image = assets.load_member("fanBlade");
     let source = image.rect();
     for target in [dp - 2, dp] {
         if (0..30).contains(&target) {
@@ -419,7 +423,7 @@ fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rn
     }
 }
 
-fn sawblades(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng) {
+fn sawblades(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
     let targets = match layer {
         0 => [0, 7],
         1 => [9, 17],
@@ -430,7 +434,7 @@ fn sawblades(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut R
         item.c as f32,
     )) + Vec2::new(10.0, 10.0);
     let rect = LRect::around(center, Vec2::new(90.0, 90.0));
-    let image = loader().load_member("sawbladeGraf");
+    let image = assets.load_member("sawbladeGraf");
     let source = image.rect();
     for target in targets {
         if (0..30).contains(&target) {
@@ -452,6 +456,8 @@ fn random_cords(
     item: DrawItem,
     tile: &Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
+
 ) {
     let dp = match layer {
         0 => rng.random(9),
@@ -463,7 +469,7 @@ fn random_cords(
         item.c as f32 + tile.height as f32 / 2.0,
     ));
     let rect = LRect::around(center, Vec2::new(50.0, 50.0));
-    let image = loader().load_member("randomCords");
+    let image = assets.load_member("randomCords");
     let rnd = rng.random(7);
     let source = LRect {
         l: (rnd - 1) * 100 + 1,
@@ -481,7 +487,7 @@ fn random_cords(
     );
 }
 
-fn lumiaire(frames: &mut LayerFrames, layer: usize, item: DrawItem, vertical: bool) {
+fn lumiaire(frames: &mut LayerFrames, layer: usize, item: DrawItem, vertical: bool, assets: &AssetStore) {
     let dp = match layer {
         0 => 7,
         1 => 17,
@@ -497,7 +503,7 @@ fn lumiaire(frames: &mut LayerFrames, layer: usize, item: DrawItem, vertical: bo
         ("LumiaireH", "LumHGrad", Vec2::new(29.0, 11.0))
     };
     let rect = LRect::from_points(center - half, center + half);
-    let image = loader().load_member(image_name);
+    let image = assets.load_member(image_name);
     let source = image.rect();
     frames.paint_layer(
         dp,
@@ -506,13 +512,13 @@ fn lumiaire(frames: &mut LayerFrames, layer: usize, item: DrawItem, vertical: bo
         rect,
         Some(ColorRGB::new(255, 0, 255)),
     );
-    if loader().has_member(gradient_name) {
-        let gradient = loader().load_member(gradient_name);
+    if assets.has_member(gradient_name) {
+        let gradient = assets.load_member(gradient_name);
         frames.paint_gradient(true, dp, gradient.as_ref(), rect);
     }
 }
 
-fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem) {
+fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem, assets: &mut AssetStore) {
     let center = tile_center(Vec2::new(
         item.q as f32,
         item.c as f32,
@@ -521,7 +527,7 @@ fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem) {
         center - Vec2::new(20.0, 10.0),
         center + Vec2::new(20.0, 10.0),
     );
-    let image = loader().load_member("StationLamp");
+    let image = assets.load_member("StationLamp");
     let source = image.rect();
     frames.paint_layer(
         layer * 10 + 0,
@@ -530,13 +536,13 @@ fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem) {
         rect,
         Some(ColorRGB::new(255, 0, 255)),
     );
-    if loader().has_member("StationLampGradient") {
-        let gradient = loader().load_member("StationLampGradient");
+    if assets.has_member("StationLampGradient") {
+        let gradient = assets.load_member("StationLampGradient");
         frames.paint_gradient(true, layer * 10 + 1, gradient.as_ref(), rect);
     }
 }
 
-fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile, rng: &mut Rng) {
+fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile, rng: &mut Rng, assets: &mut AssetStore) {
     let big = tile.name.eq_ignore_ascii_case("Harvester B");
     let (letter, eye) = if big {
         ("B", Vec2::new(75.0, -126.0))
@@ -550,7 +556,7 @@ fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile
     if big {
         center.x += 10.0;
     }
-    let image = loader().load_member(&format!("Harvester{letter}Eye"));
+    let image = assets.load_member(&format!("Harvester{letter}Eye"));
     let source = image.rect();
     for side in [-1.0f32, 1.0] {
         let eye_pos = center + Vec2::new(eye.x * side, eye.y);
@@ -571,7 +577,7 @@ fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile
     }
 }
 
-fn big_wheel(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng) {
+fn big_wheel(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
     let layers = match layer {
         0 => [0i32, 7],
         1 => [9, 17],
@@ -581,7 +587,7 @@ fn big_wheel(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut R
         Vec2::new(item.q as f32, item.c as f32),
     ) + Vec2::new(10.0, 10.0);
     let rect = LRect::around(center, Vec2::new(90.0, 90.0));
-    let image = loader().load_member("Big Wheel Graf");
+    let image = assets.load_member("Big Wheel Graf");
     let source = image.rect();
     for start in layers {
         let angle = rng.random(360) as f32 + 0.001;
@@ -609,6 +615,7 @@ pub(super) fn draw(
     item: DrawItem,
     tile: &Tile,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     for tag in tile.tags.iter() {
         if tag.eq_ignore_ascii_case("Temple Floor") {
@@ -619,26 +626,26 @@ pub(super) fn draw(
                 layer,
                 camera,
                 item,
-                rng,
+                rng, assets
             )?;
         } else if tag.eq_ignore_ascii_case("Big Wheel") {
-            big_wheel(frames, layer, item, rng);
+            big_wheel(frames, layer, item, rng, assets);
         } else if tag.eq_ignore_ascii_case("fanblade") {
-            fanblade(frames, layer, item, rng);
+            fanblade(frames, layer, item, rng, assets);
         } else if tag.eq_ignore_ascii_case("sawblades") {
-            sawblades(frames, layer, item, rng);
+            sawblades(frames, layer, item, rng, assets);
         } else if tag.eq_ignore_ascii_case("randomcords") {
-            random_cords(frames, layer, item, tile, rng);
+            random_cords(frames, layer, item, tile, rng, assets);
         } else if tag.eq_ignore_ascii_case("lumiaireh") {
-            lumiaire(frames, layer, item, false);
+            lumiaire(frames, layer, item, false, assets);
         } else if tag.eq_ignore_ascii_case("lumiairev") {
-            lumiaire(frames, layer, item, true);
+            lumiaire(frames, layer, item, true, assets);
         } else if tag.eq_ignore_ascii_case("station lamp") {
-            station_lamp(frames, layer, item);
+            station_lamp(frames, layer, item, assets);
         } else if tag.eq_ignore_ascii_case("harvester") {
-            harvester(frames, layer, item, tile, rng);
+            harvester(frames, layer, item, tile, rng, assets);
         } else if tag.eq_ignore_ascii_case("Chain Holder") {
-            chain_holder(frames, level, layer, item, rng);
+            chain_holder(frames, level, layer, item, rng, assets);
         } else if [
             "Big Western Sign",
             "Big Western Sign Tilted",
@@ -648,7 +655,7 @@ pub(super) fn draw(
         .iter()
         .any(|name| tag.eq_ignore_ascii_case(name))
         {
-            big_western_sign(frames, layer, item, tag, rng);
+            big_western_sign(frames, layer, item, tag, rng, assets);
         } else if [
             "Larger Sign",
             "Larger Sign B",
@@ -662,7 +669,7 @@ pub(super) fn draw(
                 || tag.eq_ignore_ascii_case("Station Larger Sign B");
             let is_station = tag.eq_ignore_ascii_case("Station Larger Sign")
                 || tag.eq_ignore_ascii_case("Station Larger Sign B");
-            larger_sign(frames, layer, item, is_b, is_station, rng);
+            larger_sign(frames, layer, item, is_b, is_station, rng, assets);
         }
     }
     Ok(())

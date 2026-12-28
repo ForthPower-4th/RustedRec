@@ -1,9 +1,9 @@
+use crate::geometry::IVec2;
 use crate::level::Effect;
 use crate::render::do_render::LevelOnRender;
 use crate::render::rng::Rng;
-use crate::render::solid_matrix::SolidMatrix;
 use crate::render::stages::structs::LayerFrames;
-use crate::geometry::IVec2;
+use crate::render::stages::structs::SolidMatrix;
 
 pub(super) struct EffectContext<'a> {
     pub frames: &'a mut LayerFrames,
@@ -23,6 +23,6 @@ impl EffectContext<'_> {
         &self,
         name: &str,
     ) -> Option<std::sync::Arc<crate::image_util::ImageRGB>> {
-        self.level_on_render.load_asset(name)
+        self.level_on_render.load_member(name)
     }
 }

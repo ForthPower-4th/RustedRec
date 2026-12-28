@@ -3,7 +3,10 @@ use anyhow::Result;
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::Vec2;
 use crate::image_util::{ColorRGB, Image1, Image8, ImageRGB, LRect};
-use crate::render::image::{CopyParams, Ink, copy_pixels32};
+use crate::render::image::{
+    copy_pixels32, copy_pixels32_masked, copy_pixels32_transparent,
+    copy_pixels32_transparent_masked,
+};
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -90,14 +93,15 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                     let value = if s_now < 0.0 || s_now >= 1.0 || t < 0.0 || t >= 1.0 {
                         255
                     } else {
-                        src.data[(img_row + (s_now * src.width as f32) as i32) as usize]
+                        src.pixels()[(img_row + (s_now * src.width as f32) as i32) as usize]
                     };
                     let index = (dst.width as i32 * y + x) as usize;
-                    if darkest {
-                        dst.data[index] = dst.data[index].min(value);
+                    let value = if darkest {
+                        dst.pixels()[index].min(value)
                     } else {
-                        dst.data[index] = value;
-                    }
+                        value
+                    };
+                    dst.set_pixel(x, y, value);
                 }
                 x += 1;
                 s_now += inc_s;
@@ -137,19 +141,13 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
 
                 let cp_rect = LRect::from_size(maskimg.width, maskimg.height);
                 let mut cpimg = ImageRGB::filled(maskimg.width, maskimg.height, ColorRGB::WHITE);
-                copy_pixels32(
-                    &mut cpimg,
-                    &frames.layers[lr],
-                    cp_rect,
-                    rct,
-                    &CopyParams::new(Ink::Copy, None),
-                );
-                copy_pixels32(
+                copy_pixels32(&mut cpimg, &frames.layers[lr], cp_rect, rct, None);
+                copy_pixels32_transparent(
                     &mut cpimg,
                     maskimg,
                     cp_rect,
                     mask_rect,
-                    &CopyParams::new(Ink::BackgroundTransparent, Some(ColorRGB::WHITE)),
+                    Some(ColorRGB::WHITE),
                 );
 
                 let mut cpaimg = Image8::filled(maskimg.width, maskimg.height, 255);
@@ -158,25 +156,23 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                 if grad_af {
                     for y in 0..height {
                         for x in 0..width {
-                            let index = (y * width + x) as usize;
                             let sx = rct.l + x;
                             let sy = rct.t + y;
                             if let Some(value) = frames.gradient_a[lr].get_pixel(sx, sy) {
-                                cpaimg.data[index] = value;
+                                cpaimg.set_pixel(x, y, value);
                             }
                             if let Some(value) = frames.gradient_b[lr].get_pixel(sx, sy) {
-                                cpbimg.data[index] = value;
+                                cpbimg.set_pixel(x, y, value);
                             }
-                            cpdcimg.data[index] = frames.decals[lr].get_or_white(sx, sy);
+                            cpdcimg.set_pixel(x, y, frames.decals[lr].get_or_white(sx, sy));
                         }
                     }
                     for y in 0..height {
                         for x in 0..width {
                             if maskimg.get_or_white(x, y) != ColorRGB::WHITE {
-                                let index = (y * width + x) as usize;
-                                cpaimg.data[index] = 255;
-                                cpbimg.data[index] = 255;
-                                cpdcimg.data[index] = ColorRGB::WHITE;
+                                cpaimg.set_pixel(x, y, 255);
+                                cpbimg.set_pixel(x, y, 255);
+                                cpdcimg.set_pixel(x, y, ColorRGB::WHITE);
                             }
                         }
                     }
@@ -208,27 +204,29 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                     b: (rct.b as f32 + mvdown * 0.5).round() as i32,
                 };
 
-                copy_pixels32(
+                copy_pixels32_masked(
                     &mut frames.layers[lr],
                     &cpimg,
                     nwrect,
                     cp_rect,
-                    &CopyParams::new(Ink::Copy, None).with_mask(&destroy_mask),
+                    None,
+                    &destroy_mask,
                 );
-                copy_pixels32(
+                copy_pixels32_transparent_masked(
                     &mut frames.layers[nw_lr],
                     &cpimg,
                     nwrect_half,
                     cp_rect,
-                    &CopyParams::new(Ink::BackgroundTransparent, None).with_mask(&destroy_mask),
+                    None,
+                    &destroy_mask,
                 );
                 if cl_is_w {
-                    copy_pixels32(
+                    copy_pixels32_transparent(
                         &mut frames.layers[lr],
                         destroy_asset.as_ref(),
                         nwrect,
                         destroy_asset.rect(),
-                        &CopyParams::new(Ink::BackgroundTransparent, Some(ColorRGB::WHITE)),
+                        Some(ColorRGB::WHITE),
                     );
                 }
 
@@ -285,27 +283,29 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                             false,
                         );
                     }
-                    copy_pixels32(
+                    copy_pixels32_masked(
                         &mut frames.decals[lr],
                         &cpdcimg,
                         nwrect,
                         cp_rect,
-                        &CopyParams::new(Ink::Copy, None).with_mask(&destroy_mask),
+                        None,
+                        &destroy_mask,
                     );
-                    copy_pixels32(
+                    copy_pixels32_transparent_masked(
                         &mut frames.decals[nw_lr],
                         &cpdcimg,
                         nwrect_half,
                         cp_rect,
-                        &CopyParams::new(Ink::BackgroundTransparent, None).with_mask(&destroy_mask),
+                        None,
+                        &destroy_mask,
                     );
                     if cldc_is_w {
-                        copy_pixels32(
+                        copy_pixels32_transparent(
                             &mut frames.decals[lr],
                             destroy_asset.as_ref(),
                             nwrect,
                             destroy_asset.rect(),
-                            &CopyParams::new(Ink::BackgroundTransparent, Some(ColorRGB::WHITE)),
+                            Some(ColorRGB::WHITE),
                         );
                     }
                 }

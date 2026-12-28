@@ -8,7 +8,7 @@ use anyhow::Result;
 use crate::database::prop_database::{PropType, RopeKind};
 
 use crate::geometry::{correct_perp, move_to_point};
-use super::model::{PropCtx, PropDrawItem};
+use super::structs::{PropCtx, PropDrawItem};
 
 /// Draw one Rope-family prop.
 ///

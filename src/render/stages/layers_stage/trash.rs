@@ -1,6 +1,5 @@
 use anyhow::Result;
 
-use crate::database::loader;
 use crate::database::prop::PropRenderTime;
 use crate::database::prop_database::PropInit;
 use crate::image_util::{ImageRGB, LRect};
@@ -10,7 +9,7 @@ use crate::geometry;
 use crate::render::stages::prop_stage::GeneratedProp;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2, rotate_to_quad};
-
+use crate::render::do_render::AssetStore;
 use super::{DrawItem, rocks};
 
 /// Port of C# `drawLargeTrashTypeTile`. The whole tile is one RNG scope; all
@@ -26,6 +25,7 @@ pub(super) fn draw_large_trash_type_tile(
     trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(crate::render::seed::for_cell(
         level.tile_seed as u32,
@@ -54,10 +54,10 @@ pub(super) fn draw_large_trash_type_tile(
     }
 
     if distance < 5 {
-        rocks::draw_pipe_material(frames, level, layer, item, "Trash", material_fixes, rng)?;
+        rocks::draw_pipe_material(frames, level, layer, item, "Trash", material_fixes, rng, assets)?;
     }
     if distance < 3 {
-        generate_trash_props(item, layer, distance, trash_props, generated_props, rng);
+        generate_trash_props(item, layer, distance, trash_props, generated_props, rng, assets);
     }
 
     if distance > 2 {
@@ -80,7 +80,7 @@ pub(super) fn draw_large_trash_type_tile(
                 20,
                 crate::image_util::ColorRGB::RED,
             );
-            let image = loader().load_member("bigJunk");
+            let image = assets.load_member("bigJunk");
             let quad = rct.rotated_quad(rng.random(360) as f32);
             let src = LRect {
                 l: (var - 1) * 60,
@@ -91,7 +91,7 @@ pub(super) fn draw_large_trash_type_tile(
             front.paint_quad(image.as_ref(), quad, src, None);
         }
 
-        let image = loader().load_member("bigJunk");
+        let image = assets.load_member("bigJunk");
         for _ in 0..distance {
             let target_depth = base_dp + rng.random(10) - 1;
             let offset = Vec2::new(-11.0 + rng.random(21) as f32, -11.0 + rng.random(21) as f32);
@@ -127,6 +127,7 @@ pub(super) fn generate_trash_props(
     pool: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
+    _assets: &mut AssetStore
 ) {
     // C# evaluates the `for` condition on every iteration, so `random(2)` is
     // consumed once per check, including the final failing check.

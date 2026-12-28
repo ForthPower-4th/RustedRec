@@ -26,12 +26,12 @@ pub(in crate::render::stages::effect_stage) fn render_grass(
         let gradient_layer = plant_color.gradient_layer();
         let layer_mode = effect.layer.unwrap_or(EffectLayerMode::All);
         let source = level_on_render
-            .load_asset("GrassGraf")
+            .load_member("GrassGraf")
             .ok_or_else(|| anyhow::anyhow!("GrassGraf asset missing"))?;
         let gradient = if gradient_layer < 2 {
             Some(
                 level_on_render
-                    .load_asset("GrassGrad")
+                    .load_member("GrassGrad")
                     .ok_or_else(|| anyhow::anyhow!("GrassGrad asset missing"))?,
             )
         } else {

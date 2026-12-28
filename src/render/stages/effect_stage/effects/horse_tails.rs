@@ -36,7 +36,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                     b: 50,
                 };
                 let source = level_on_render
-                    .load_asset("HorseTailGraf")
+                    .load_member("HorseTailGraf")
                     .ok_or_else(|| anyhow::anyhow!("HorseTailGraf asset missing"))?;
                 if flip {
                     let quad = rect.vert_flip_quad();
@@ -49,7 +49,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                     );
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("HorseTailGrad")
+                            .load_member("HorseTailGrad")
                             .ok_or_else(|| anyhow::anyhow!("HorseTailGrad asset missing"))?;
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
@@ -65,7 +65,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
                         let gradient = level_on_render
-                            .load_asset("HorseTailGrad")
+                            .load_member("HorseTailGrad")
                             .ok_or_else(|| anyhow::anyhow!("HorseTailGrad asset missing"))?;
                         copy_gradient_asset_rect(
                             frames,

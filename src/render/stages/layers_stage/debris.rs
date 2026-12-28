@@ -2,7 +2,6 @@
 
 use anyhow::Result;
 
-use crate::database::loader;
 use crate::database::prop_database::PropInit;
 use crate::image_util::{ColorRGB, LRect};
 use crate::level::{GeoType, Level};
@@ -12,7 +11,7 @@ use crate::geometry;
 use crate::render::stages::prop_stage::GeneratedProp;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2, lerp_f32};
-
+use crate::render::do_render::AssetStore;
 use super::DrawItem;
 use super::rocks::{distance_to_air, draw_pipe_material};
 use super::trash::generate_trash_props;
@@ -68,9 +67,10 @@ fn draw_dirt_clot(
     distance: i32,
     camera: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let sz_add = rng.random(distance + 1) - 1;
-    let image = loader().load_member(&format!("rubbleGraf{var}"));
+    let image = assets.load_member(&format!("rubbleGraf{var}"));
     let source = image.rect();
     for d in 0..=2 {
         let size = 5 + sz_add + d * 2;
@@ -121,6 +121,7 @@ pub(super) fn draw_dirt(
     item: DrawItem,
     camera: IVec2,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -145,7 +146,7 @@ pub(super) fn draw_dirt(
             ColorRGB::new(0, 255, 0),
         );
         let var = rng.random(4);
-        let image = loader().load_member(&format!("rubbleGraf{var}"));
+        let image = assets.load_member(&format!("rubbleGraf{var}"));
         let source = image.rect();
         let quad = LRect::around(pos, Vec2::new(18.0, 18.0)).rotated_quad(rng.random(360) as f32);
         frames.paint_layer_quad(
@@ -168,7 +169,7 @@ pub(super) fn draw_dirt(
             ColorRGB::new(0, 255, 0),
         );
         let var = rng.random(4);
-        let image = loader().load_member(&format!("rubbleGraf{var}"));
+        let image = assets.load_member(&format!("rubbleGraf{var}"));
         let source = image.rect();
         let quad = LRect::around(pos, Vec2::new(18.0, 18.0)).rotated_quad(rng.random(360) as f32);
         frames.paint_layer_quad(
@@ -197,7 +198,7 @@ pub(super) fn draw_dirt(
                 var,
                 distance,
                 camera,
-                rng,
+                rng, assets
             );
         }
         if layer < 2 {
@@ -236,7 +237,7 @@ pub(super) fn draw_dirt(
                                 var,
                                 distance,
                                 camera,
-                                rng,
+                                rng, assets
                             );
                         }
                     }
@@ -253,6 +254,7 @@ pub(super) fn draw_sandy(
     item: DrawItem,
     mat: &str,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -262,7 +264,7 @@ pub(super) fn draw_sandy(
         item.ay,
     ));
     let rng = &mut *scope;
-    let image = loader().load_member(&format!("{mat}STile"));
+    let image = assets.load_member(&format!("{mat}STile"));
     let vars = 4i32;
     let sizes = [40.0f32, 28.0, 24.0, 16.0, 10.0];
     let h_adds = [0i32, 40, 68, 92, 108];
@@ -391,8 +393,9 @@ fn big_junk(
     center: Vec2,
     var: i32,
     angle: f32,
+    assets: &mut AssetStore
 ) {
-    let image = loader().load_member("bigJunk");
+    let image = assets.load_member("bigJunk");
     let source = LRect {
         l: (var - 1) * 60,
         t: 1,
@@ -414,6 +417,7 @@ pub(super) fn draw_mega_trash(
     mega_trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
+    assets: &mut AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -425,7 +429,7 @@ pub(super) fn draw_mega_trash(
     let rng = &mut *scope;
     let distance = distance_to_air(level, layer, item.ax, item.ay);
     if distance < 5 {
-        draw_pipe_material(frames, level, layer, item, "Trash", material_fixes, rng)?;
+        draw_pipe_material(frames, level, layer, item, "Trash", material_fixes, rng, assets)?;
     }
     if distance < 3 {
         generate_trash_props(
@@ -434,7 +438,7 @@ pub(super) fn draw_mega_trash(
             distance,
             mega_trash_props,
             generated_props,
-            rng,
+            rng, assets
         );
     }
     if distance <= 2 {
@@ -452,13 +456,13 @@ pub(super) fn draw_mega_trash(
             ColorRGB::RED,
         );
         let var = rng.random(14);
-        big_junk(frames, layer, 0, center, var, rng.random(360) as f32);
+        big_junk(frames, layer, 0, center, var, rng.random(360) as f32, assets);
     }
     for _ in 0..distance {
         let depth = (rng.random(10) - 1) as usize;
         let pos = center + Vec2::new(-11.0 + rng.random(21) as f32, -11.0 + rng.random(21) as f32);
         let var = rng.random(14);
-        big_junk(frames, layer, depth, pos, var, rng.random(360) as f32);
+        big_junk(frames, layer, depth, pos, var, rng.random(360) as f32, assets);
     }
     Ok(())
 }

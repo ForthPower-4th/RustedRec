@@ -6,7 +6,6 @@ use crate::geometry::{
 };
 use crate::image_util::ColorRGB;
 use crate::level::GeoType;
-use crate::render::image::Ink;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -75,12 +74,11 @@ pub(in crate::render::stages::effect_stage) fn render_hang_roots(
                     if require_in_bounds {
                         quads.push(quad);
                     } else {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             pxl.as_ref(),
                             quad,
                             pxl.rect(),
-                            Ink::Copy,
                             Some(ColorRGB::RED),
                         );
                     }
@@ -96,12 +94,11 @@ pub(in crate::render::stages::effect_stage) fn render_hang_roots(
 
                 if require_in_bounds {
                     for quad in quads {
-                        frames.paint_layer_quad_copy(
+                        frames.paint_layer_quad_opaque(
                             d as usize,
                             pxl.as_ref(),
                             quad,
                             pxl.rect(),
-                            Ink::Copy,
                             Some(ColorRGB::RED),
                         );
                     }

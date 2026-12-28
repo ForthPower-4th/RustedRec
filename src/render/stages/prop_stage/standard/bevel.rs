@@ -62,8 +62,8 @@ pub(crate) fn process(
             if sx < 0 || sx >= source.width as i32 {
                 continue;
             }
-            if source.data[sy as usize * source.width + sx as usize] != WHITE {
-                silhouette.data[y * width_usize + x] = WHITE;
+            if source.pixels()[sy as usize * source.width + sx as usize] != WHITE {
+                silhouette.set_pixel(x as i32, y as i32, WHITE);
             }
         }
     }
@@ -104,9 +104,11 @@ pub(crate) fn process(
     // may extend beyond the quad, but they must not reach the layer.
     let mut inside_quad = ImageRGB::filled(canvas_width, canvas_height, WHITE);
     inside_quad.paint_quad(&pixel, quad, pixel_rect, None);
-    for (pixel, mask) in output.data.iter_mut().zip(inside_quad.data.iter()) {
-        if *mask == WHITE {
-            *pixel = WHITE;
+    for y in 0..canvas_height {
+        for x in 0..canvas_width {
+            if inside_quad.get_or_white(x as i32, y as i32) == WHITE {
+                output.set_pixel(x as i32, y as i32, WHITE);
+            }
         }
     }
 
@@ -119,11 +121,7 @@ mod tests {
 
     fn source_block() -> ImageRGB {
         let mut image = ImageRGB::filled(5, 5, WHITE);
-        for y in 1..4 {
-            for x in 1..4 {
-                image.data[y * 5 + x] = ColorRGB::new(80, 80, 80);
-            }
-        }
+        image.fill_rect(1, 1, 3, 3, ColorRGB::new(80, 80, 80));
         image
     }
 
@@ -151,12 +149,12 @@ mod tests {
 
         assert_eq!(output.width, 5);
         assert_eq!(output.height, 5);
-        assert_eq!(output.data[0], WHITE);
-        assert_eq!(output.data[2 * 5 + 2], GREEN);
+        assert_eq!(output.pixels()[0], WHITE);
+        assert_eq!(output.pixels()[2 * 5 + 2], GREEN);
         let palette = ColorRGB::new(255, 0, 0);
         let blue = ColorRGB::new(0, 0, 255);
-        assert!(output.data.contains(&palette));
-        assert!(output.data.contains(&blue));
-        assert!(!output.data.contains(&BLACK));
+        assert!(output.pixels().contains(&palette));
+        assert!(output.pixels().contains(&blue));
+        assert!(!output.pixels().contains(&BLACK));
     }
 }

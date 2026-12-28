@@ -6,7 +6,7 @@ use crate::geometry::{
 };
 use crate::image_util::{ColorRGB, ImageRGB};
 use crate::level::GeoType;
-use crate::render::image::{CopyParams, Ink, copy_pixels32_quad};
+use crate::render::image::copy_pixels32_quad_transparent;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
@@ -173,15 +173,12 @@ pub(in crate::render::stages::effect_stage) fn render_ring_chains(
                         rct.b as f32,
                         look_at_point(lastpnt, pnt),
                     );
-                    copy_pixels32_quad(
+                    copy_pixels32_quad_transparent(
                         &mut wire_image,
                         ring_segment.as_ref(),
                         quad,
                         gtrect,
-                        &CopyParams::new(
-                            Ink::BackgroundTransparent,
-                            Some(ColorRGB::BLACK),
-                        ),
+                        Some(ColorRGB::BLACK),
                     );
                     lastpnt = pnt;
                     checkterrain = true;
@@ -211,21 +208,19 @@ pub(in crate::render::stages::effect_stage) fn render_ring_chains(
 
         if goodstops == 2 {
             if effect_color == PlantColor::Dead {
-                frames.paint_layer_copy(
+                frames.paint_layer_transparent(
                     d as usize,
                     &wire_image,
                     wire_image.rect(),
                     wire_image.rect(),
-                    Ink::BackgroundTransparent,
                     Some(ColorRGB::RED),
                 );
             } else {
-                frames.paint_layer_copy(
+                frames.paint_layer_transparent(
                     d as usize,
                     &wire_image,
                     wire_image.rect(),
                     wire_image.rect(),
-                    Ink::BackgroundTransparent,
                     Some(color),
                 );
                 if gradient_layer < 2 {

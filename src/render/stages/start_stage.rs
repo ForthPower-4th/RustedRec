@@ -1,9 +1,9 @@
 use super::structs::ShortcutKind;
 use crate::database;
-use crate::level::{GeoType, Level, LevelObject};
-use crate::render::solid_matrix::SolidMatrix;
-use crate::render::stages::layers_stage::LayersStage;
 use crate::geometry::{IVec2, TILE_SIZE, UVec2};
+use crate::level::{GeoType, Level, LevelObject};
+use crate::render::stages::layers_stage::LayersStage;
+use crate::render::stages::structs::SolidMatrix;
 use anyhow::{Context, Result};
 use pathfinding::prelude::bfs_reach;
 use std::collections::HashMap;
@@ -116,7 +116,7 @@ impl StartStage {
         }
         Ok(SolidMatrix::new(width, height, matrix))
     }
-    fn set_up_camera(level: &Level, camera_index: usize) -> Result<(IVec2, IVec2)> {
+    fn set_up_camera(level: &Level, camera_index: usize) -> Result<(IVec2, UVec2)> {
         let camera = level
             .get_cameras()
             .get(camera_index)
@@ -128,7 +128,11 @@ impl StartStage {
         let pixel_x = (camera.x - tile_x as f32 * tile).round() as i32;
         let pixel_y = (camera.y - tile_y as f32 * tile).round() as i32;
         let tile_pos = IVec2::new(tile_x - 15, tile_y - 10);
-        Ok((tile_pos, IVec2::new(pixel_x, pixel_y)))
+        let camera_pixel_pos = UVec2::new(
+            usize::try_from(pixel_x).context("camera pixel x must be non-negative")?,
+            usize::try_from(pixel_y).context("camera pixel y must be non-negative")?,
+        );
+        Ok((tile_pos, camera_pixel_pos))
     }
     pub fn new(
         level: &Level,

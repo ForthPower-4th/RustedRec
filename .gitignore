@@ -1,0 +1,40 @@
+# Rust build output
+/target/
+
+# IDE / editor state
+/.idea/
+/.vscode/
+/.vs/
+*.iml
+*.swp
+*.swo
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local tool configuration
+/path.txt
+
+# Generated profiling / benchmark artifacts
+/flamegraph*.svg
+/perf.data
+/perf.data.old
+*.profraw
+*.profdata
+
+# Local logs and backup files
+*.log
+*.bak
+*.rs.bk
+*.orig
+*~
+*.tmp
+
+# Local compiler / debugger output
+*.pdb
+*.ilk
+
+# Local level/rendering test data
+/example*/
