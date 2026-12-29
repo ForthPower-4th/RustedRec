@@ -10,13 +10,67 @@ pub const RENDER_ROWS: usize = 60;
 pub const LAYER_COUNT: usize = 30;
 /// The three logical tile layers (back, middle, front).
 pub const LOGICAL_LAYER_COUNT: usize = 3;
+
+/// Bit-packed mask of BlackGoo pixels. A set bit means "goo": the original
+/// RGB overlay was non-white there, so it blocks light, clears its decal, and
+/// paints the layer with the corresponding goo tint. Unset bits are the
+/// blob-shaped holes left untouched.
+#[derive(Clone, Debug)]
+pub(crate) struct BlackGooMask {
+    pub(crate) width: usize,
+    pub(crate) height: usize,
+    row_words: usize,
+    words: Vec<u32>,
+}
+
+impl BlackGooMask {
+    pub(crate) fn new(width: usize, height: usize) -> Self {
+        let row_words = width.div_ceil(32);
+        Self {
+            width,
+            height,
+            row_words,
+            words: vec![0; row_words * height],
+        }
+    }
+
+    #[inline]
+    pub(crate) fn set(&mut self, x: usize, y: usize) {
+        let word = y * self.row_words + x / 32;
+        self.words[word] |= 1u32 << (x % 32);
+    }
+
+    #[inline]
+    pub(crate) fn get(&self, x: usize, y: usize) -> bool {
+        if x >= self.width || y >= self.height {
+            return false;
+        }
+        let word = y * self.row_words + x / 32;
+        (self.words[word] >> (x % 32)) & 1 != 0
+    }
+
+    /// Apply the current blackgoo decal-copy semantics: goo pixels clear the
+    /// decal layer to white, holes leave it untouched.
+    pub(crate) fn clear_pixels_white(&self, image: &mut ImageRGB) {
+        let image_width = image.width;
+        let width = self.width.min(image.width);
+        let height = self.height.min(image.height);
+        let data = image.pixels_mut();
+        for y in 0..height {
+            for x in 0..width {
+                if self.get(x, y) {
+                    data[y * image_width + x] = ColorRGB::WHITE;
+                }
+            }
+        }
+    }
+}
 #[derive(Clone)]
 pub(crate) struct LayerFrames {
     pub layers: [ImageRGB; LAYER_COUNT],
     pub gradient_a: [Image8; LAYER_COUNT],
     pub gradient_b: [Image8; LAYER_COUNT],
-    pub decals: [ImageRGB; LAYER_COUNT],
-    pub any_decals: bool,
+    pub decals: Option<[ImageRGB; LAYER_COUNT]>,
     pub vert_img: ImageRGB,
     pub hori_img: ImageRGB,
 }
@@ -31,8 +85,7 @@ impl LayerFrames {
             layers: from_fn(|_| ImageRGB::filled(width, height, ColorRGB::WHITE)),
             gradient_a: from_fn(|_| Image8::filled(width, height, 255)),
             gradient_b: from_fn(|_| Image8::filled(width, height, 255)),
-            decals: from_fn(|_| ImageRGB::filled(width, height, ColorRGB::WHITE)),
-            any_decals: false,
+            decals: None,
             vert_img: ImageRGB::filled(width, height, ColorRGB::WHITE),
             hori_img: ImageRGB::filled(width, height, ColorRGB::WHITE),
         }
@@ -42,8 +95,43 @@ impl LayerFrames {
         self.layers.get_mut(depth.index()?)
     }
 
+    /// Allocate the decal layers when a colored tile/prop first marks the frame
+    /// as using decals. `None` is the lazy equivalent of the old
+    /// `any_decals == false`; paint helpers do not allocate on their own.
+    pub(super) fn ensure_decals(&mut self) -> &mut [ImageRGB; LAYER_COUNT] {
+        if self.decals.is_none() {
+            let width = self.layers[0].width;
+            let height = self.layers[0].height;
+            self.decals = Some(from_fn(|_| {
+                ImageRGB::filled(width, height, ColorRGB::WHITE)
+            }));
+        }
+        self.decals.as_mut().expect("decals were just initialized")
+    }
+
     fn decal_at_mut<D: LayerDepth>(&mut self, depth: D) -> Option<&mut ImageRGB> {
-        self.decals.get_mut(depth.index()?)
+        self.decals.as_mut()?.get_mut(depth.index()?)
+    }
+
+    /// Read a decal pixel. Missing decal layers read as white, matching the old
+    /// always-allocated array.
+    pub(super) fn decal_pixel(&self, index: usize, point: Vec2) -> ColorRGB {
+        self.decals
+            .as_ref()
+            .and_then(|decals| decals.get(index))
+            .map_or(ColorRGB::WHITE, |decal| decal.pixel(point))
+    }
+
+    /// Integer-coordinate variant of [`Self::decal_pixel`].
+    pub(super) fn decal_pixel_at(&self, index: usize, x: i32, y: i32) -> ColorRGB {
+        self.decals
+            .as_ref()
+            .and_then(|decals| decals.get(index))
+            .map_or(ColorRGB::WHITE, |decal| decal.get_or_white(x, y))
+    }
+
+    pub(super) fn decal_mut(&mut self, index: usize) -> Option<&mut ImageRGB> {
+        self.decals.as_mut()?.get_mut(index)
     }
 
     fn gradient_at_mut<D: LayerDepth>(&mut self, a: bool, depth: D) -> Option<&mut Image8> {
@@ -365,5 +453,31 @@ impl SolidMatrix {
         self.cells[layer * self.width * self.height
             + world_tile.x as usize * self.height
             + world_tile.y as usize]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn goo_mask_roundtrips_bits_across_words() {
+        let mut mask = BlackGooMask::new(65, 3);
+        for (x, y) in [(0, 0), (31, 0), (32, 0), (64, 2)] {
+            mask.set(x, y);
+        }
+        assert!(mask.get(0, 0));
+        assert!(mask.get(31, 0));
+        assert!(mask.get(32, 0));
+        assert!(mask.get(64, 2));
+        assert!(!mask.get(1, 0));
+        assert!(!mask.get(33, 0));
+        assert!(!mask.get(0, 1));
+
+        let mut image = ImageRGB::filled(65, 3, ColorRGB::BLACK);
+        mask.clear_pixels_white(&mut image);
+        assert_eq!(image.pixels()[0], ColorRGB::WHITE);
+        assert_eq!(image.pixels()[1], ColorRGB::BLACK);
+        assert_eq!(image.pixels()[2 * 65 + 64], ColorRGB::WHITE);
     }
 }

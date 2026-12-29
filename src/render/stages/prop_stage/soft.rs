@@ -71,7 +71,7 @@ fn draw_impl(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, mode: SoftMode) -> 
         return Ok(());
     };
     if item.color.is_some() || art.color_mask.is_some() {
-        ctx.frames.any_decals = true;
+        ctx.frames.ensure_decals();
     }
 
     let job = SoftJob {
@@ -275,7 +275,7 @@ fn render_normal_pixel(
     if decal_color != ColorRGB::WHITE {
         for depth in from..=to {
             let layer = depth as usize;
-            ctx.frames.decals[layer].set_pixel(target_x, target_y, decal_color);
+            ctx.frames.ensure_decals()[layer].set_pixel(target_x, target_y, decal_color);
         }
     }
 
@@ -371,7 +371,7 @@ fn render_effect_pixel(
             decal_color.g = 2;
         }
         for depth in from..=to {
-            ctx.frames.decals[depth as usize].set_pixel(target_x, target_y, decal_color);
+            ctx.frames.ensure_decals()[depth as usize].set_pixel(target_x, target_y, decal_color);
         }
     }
 }

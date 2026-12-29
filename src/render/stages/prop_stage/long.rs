@@ -101,7 +101,7 @@ fn draw_custom(
     let effect_a = item.init.prop_flags.contains(PropFlags::EFFECT_COLOR_A);
     let effect_b = item.init.prop_flags.contains(PropFlags::EFFECT_COLOR_B);
     if colored {
-        ctx.frames.any_decals = true;
+        ctx.frames.ensure_decals();
     }
     let mut variation = if segment.random_variation {
         (ctx.rng.random(segment.variation_count.max(1) as i32) - 1) as usize

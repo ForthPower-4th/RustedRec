@@ -4,16 +4,15 @@ use crate::render::do_render::LevelOnRender;
 use crate::render::rng::Rng;
 use crate::render::stages::light_stage::LightStage;
 use crate::render::stages::prop_stage::PropStage;
-use crate::render::stages::structs::LayerFrames;
+use crate::render::stages::structs::{BlackGooMask, LayerFrames};
 use crate::geometry::{IVec2, UVec2};
-use crate::image_util::ImageRGB;
 
 pub struct PropsPostStage {
     pub(in crate::render::stages) layers: LayerFrames,
     pub(in crate::render::stages) camera_tile_pos: IVec2,
     pub(in crate::render::stages) camera_pixel_pos: UVec2,
     pub(in crate::render::stages) camera_index: usize,
-    pub(in crate::render::stages) blackgoo_overlay: Option<ImageRGB>
+    pub(in crate::render::stages) blackgoo_mask: Option<BlackGooMask>
 }
 
 impl PropsPostStage {
@@ -23,12 +22,12 @@ impl PropsPostStage {
             camera_tile_pos,
             camera_pixel_pos,
             camera_index, 
-            blackgoo_overlay
+            blackgoo_mask
         } = self;
         PropStage::new(&mut layers, level_on_render, camera_tile_pos, rng).post()?;
         Ok(LightStage {
             layerframes: layers,
-            blackgoo_overlay,
+            blackgoo_mask,
             camera_tile_pos,
             camera_pixel_pos,
             camera_index,
@@ -38,7 +37,7 @@ impl PropsPostStage {
     pub fn skip_props(self) -> LightStage {
         LightStage {
             layerframes: self.layers,
-            blackgoo_overlay: None,
+            blackgoo_mask: None,
             camera_tile_pos: self.camera_tile_pos,
             camera_pixel_pos: self.camera_pixel_pos,
             camera_index: self.camera_index,

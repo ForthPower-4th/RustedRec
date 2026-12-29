@@ -124,7 +124,7 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                 let cl_is_w = frames.layers[lr].pixel(point) == ColorRGB::WHITE;
                 let cla_is_w = pixel_gradient(&frames.gradient_a[lr], point).is_none();
                 let clb_is_w = pixel_gradient(&frames.gradient_b[lr], point).is_none();
-                let cldc_is_w = frames.decals[lr].pixel(point) == ColorRGB::WHITE;
+                let cldc_is_w = frames.decal_pixel(lr, point) == ColorRGB::WHITE;
 
                 let maskimg = mask_asset.as_ref();
                 let mask_rect = maskimg.rect();
@@ -164,7 +164,7 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                             if let Some(value) = frames.gradient_b[lr].get_pixel(sx, sy) {
                                 cpbimg.set_pixel(x, y, value);
                             }
-                            cpdcimg.set_pixel(x, y, frames.decals[lr].get_or_white(sx, sy));
+                            cpdcimg.set_pixel(x, y, frames.decal_pixel_at(lr, sx, sy));
                         }
                     }
                     for y in 0..height {
@@ -283,30 +283,32 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
                             false,
                         );
                     }
-                    copy_pixels32_masked(
-                        &mut frames.decals[lr],
-                        &cpdcimg,
-                        nwrect,
-                        cp_rect,
-                        None,
-                        &destroy_mask,
-                    );
-                    copy_pixels32_transparent_masked(
-                        &mut frames.decals[nw_lr],
-                        &cpdcimg,
-                        nwrect_half,
-                        cp_rect,
-                        None,
-                        &destroy_mask,
-                    );
-                    if cldc_is_w {
-                        copy_pixels32_transparent(
-                            &mut frames.decals[lr],
-                            destroy_asset.as_ref(),
+                    if let Some(decals) = frames.decals.as_mut() {
+                        copy_pixels32_masked(
+                            &mut decals[lr],
+                            &cpdcimg,
                             nwrect,
-                            destroy_asset.rect(),
-                            Some(ColorRGB::WHITE),
+                            cp_rect,
+                            None,
+                            &destroy_mask,
                         );
+                        copy_pixels32_transparent_masked(
+                            &mut decals[nw_lr],
+                            &cpdcimg,
+                            nwrect_half,
+                            cp_rect,
+                            None,
+                            &destroy_mask,
+                        );
+                        if cldc_is_w {
+                            copy_pixels32_transparent(
+                                &mut decals[lr],
+                                destroy_asset.as_ref(),
+                                nwrect,
+                                destroy_asset.rect(),
+                                Some(ColorRGB::WHITE),
+                            );
+                        }
                     }
                 }
                 Ok(())

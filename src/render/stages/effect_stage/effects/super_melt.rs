@@ -74,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_super_melt(
                             if let Some(value) = frames.gradient_b[lr].get_pixel(sx, sy) {
                                 cpbimg.set_pixel(x, y, ColorRGB::new(value, value, value));
                             }
-                            cpdcimg.set_pixel(x, y, frames.decals[lr].get_or_white(sx, sy));
+                            cpdcimg.set_pixel(x, y, frames.decal_pixel_at(lr, sx, sy));
                         }
                     }
                     for y in 0..height {
@@ -107,7 +107,9 @@ pub(in crate::render::stages::effect_stage) fn render_super_melt(
                 if grad_af {
                     frames.gradient_a[nw_lr].paint_gradient_rect(nwrect, &cpaimg, cp_rect);
                     frames.gradient_b[nw_lr].paint_gradient_rect(nwrect, &cpbimg, cp_rect);
-                    frames.decals[nw_lr].paint(&cpdcimg, cp_rect, nwrect, None);
+                    if let Some(decal) = frames.decal_mut(nw_lr) {
+                        decal.paint(&cpdcimg, cp_rect, nwrect, None);
+                    }
                 }
                 Ok(())
             },

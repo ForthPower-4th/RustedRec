@@ -106,7 +106,7 @@ fn render_segment(
     let effect_a = init.prop_flags.contains(PropFlags::EFFECT_COLOR_A);
     let effect_b = init.prop_flags.contains(PropFlags::EFFECT_COLOR_B);
     if colored {
-        ctx.frames.any_decals = true;
+        ctx.frames.ensure_decals();
     }
 
     let px_w = info.pixel_size.width as i32;

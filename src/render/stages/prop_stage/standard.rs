@@ -27,7 +27,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
     };
 
     if colored {
-        ctx.frames.any_decals = true;
+        ctx.frames.ensure_decals();
     }
     let bevel_width = match item.init.color_treatment {
         PropColorTreatment::Standard => None,

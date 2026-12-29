@@ -6,7 +6,8 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 pub(crate) use crate::geometry::{LRect, Vec2};
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(C)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct ColorRGB {
     pub r: u8,
     pub g: u8,

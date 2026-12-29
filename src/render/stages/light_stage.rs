@@ -8,28 +8,27 @@
 //! The layer stack is camera-warped, so all light bands are evaluated in the
 //! layer-canvas coordinate system.
 
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{OnceLock, mpsc};
+
+mod quadify;
+use quadify::quadify_members;
 
 use crate::geometry::{
     depth_rect, tile_center, FINAL_HEIGHT, FINAL_WIDTH, IVec2, TILE_SIZE, UVec2, Vec2,
 };
-use crate::image_util::{ColorRGB, Image, Image1, Image8, ImageRGB, LRect};
+use crate::image_util::{ColorRGB, Image, Image1, ImageRGB, LRect};
 use crate::level::{GeoType, Level, LevelObject};
 use crate::render::do_render::AssetStore;
-use crate::render::image::{
-    copy_gradient_quad, copy_pixels32_quad, copy_pixels32_transparent,
-};
+use crate::render::gpu::{create_buffer, gpu_context, readback_buffers};
+use crate::render::image::copy_pixels32_transparent;
 use crate::render::rng::Rng;
 use crate::render::stages::finalize_stage::FinalizeStage;
 use crate::render::stages::structs::{
-    LAYER_COUNT, LOGICAL_LAYER_COUNT, LayerFrames, RENDER_COLS, RENDER_ROWS,
+    BlackGooMask, LAYER_COUNT, LOGICAL_LAYER_COUNT, LayerFrames,
 };
 
 const LIGHT_CANVAS_MARGIN: i32 = 150;
-const MAX_QUADIFY_WORKERS: usize = 16;
 
 const LIGHTMAP_PACKED_BYTES: usize = 4;
 const HIT_SHADOW_BITS_PER_PIXEL: u32 = 7;
@@ -40,7 +39,7 @@ const SHADOW_SHIFT: u32 = 6;
 /// Layer stack plus per-camera metadata handed to the light stage.
 pub struct LightStage {
     pub(in crate::render::stages) layerframes: LayerFrames,
-    pub(in crate::render::stages) blackgoo_overlay: Option<ImageRGB>,
+    pub(in crate::render::stages) blackgoo_mask: Option<BlackGooMask>,
     pub(in crate::render::stages) camera_tile_pos: IVec2,
     pub(in crate::render::stages) camera_pixel_pos: UVec2,
     pub(in crate::render::stages) camera_index: usize,
@@ -119,24 +118,21 @@ impl LightStage {
         )
     }
 
-    fn prepare_layers(&mut self, level: &Level, assets: &mut AssetStore) {
+    fn prepare_layers(&mut self, level: &Level, assets: &mut AssetStore) -> Result<()> {
         let mut rng = Rng::new();
         rng.set_seed(level.tile_seed as u32);
 
         // C# `renderLightStart` copies the live `blackOutImg2` into layer0dc.
         // This copy feeds the final decal pass, and the raw overlay is also
         // read as a light blocker when building the layer mask.
-        if let Some(overlay) = self.blackgoo_overlay.as_ref() {
-            copy_pixels32_transparent(
-                &mut self.layerframes.decals[0],
-                overlay,
-                LRect::from_size(overlay.width, overlay.height),
-                LRect::from_size(overlay.width, overlay.height),
-                Some(ColorRGB::WHITE),
-            );
+        if let Some(goo) = self.blackgoo_mask.as_ref() {
+            if let Some(decals) = self.layerframes.decals.as_mut() {
+                goo.clear_pixels_white(&mut decals[0]);
+            }
         }
         draw_hive_grass(level, self.camera_tile_pos, &mut rng, &mut self.layerframes, assets);
-        quadify_members(level, self.camera_index, &mut self.layerframes);
+        quadify_members(level, self.camera_index, &mut self.layerframes)?;
+        Ok(())
     }
 
     /// Production entry point. Returns the `FinalizeStage` consumed by the
@@ -147,7 +143,7 @@ impl LightStage {
     }
 
     fn render_light_gpu(mut self, level: &Level, assets: &mut AssetStore) -> Result<FinalizeStage> {
-        self.prepare_layers(level, assets);
+        self.prepare_layers(level, assets)?;
 
         let ctx = RayTraceContext::new(&self, level);
         let (projection_x, projection_y) = flatten_projection(&ctx);
@@ -201,8 +197,8 @@ pub(crate) fn finalize_without_light(
     mut stage: LightStage,
     level: &Level,
     assets: &mut AssetStore,
-) -> FinalizeStage {
-    stage.prepare_layers(level, assets);
+) -> Result<FinalizeStage> {
+    stage.prepare_layers(level, assets)?;
     let ctx = RayTraceContext::new(&stage, level);
 
     let mut ray_image = ImageRGB::filled(FINAL_WIDTH, FINAL_HEIGHT, ColorRGB::WHITE);
@@ -228,92 +224,14 @@ pub(crate) fn finalize_without_light(
         }
     }
 
-    FinalizeStage {
+    Ok(FinalizeStage {
         layers: stage.layerframes,
         ray_image,
         hit_layers,
         shadowed,
         camera_tile_pos: stage.camera_tile_pos,
         camera_pixel_pos: stage.camera_pixel_pos,
-    }
-}
-
-struct GpuContext {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    pipeline: wgpu::ComputePipeline,
-    bind_group_layout: wgpu::BindGroupLayout,
-}
-
-static GPU_CONTEXT: OnceLock<Result<GpuContext, String>> = OnceLock::new();
-static GPU_PREWARM_STARTED: AtomicBool = AtomicBool::new(false);
-
-/// Start GPU context initialization on a background thread.
-pub(crate) fn prewarm_gpu_context() {
-    if GPU_CONTEXT.get().is_some()
-        || GPU_PREWARM_STARTED.swap(true, Ordering::Relaxed)
-    {
-        return;
-    }
-
-    let _ = std::thread::Builder::new()
-        .name("light-stage-prewarm".to_owned())
-        .spawn(|| {
-            let _ = gpu_context();
-        });
-}
-
-/// Synchronously initialize the shared GPU context. Used by the light-stage
-/// benchmark so timings do not include one-time device initialization.
-pub(crate) fn warm_gpu_context() {
-    let _ = gpu_context();
-}
-
-fn gpu_context() -> Result<&'static GpuContext> {
-    let cached = GPU_CONTEXT.get_or_init(|| GpuContext::new().map_err(|error| format!("{error:#}")));
-    cached.as_ref().map_err(|error| anyhow!("{error}"))
-}
-
-impl GpuContext {
-    fn new() -> Result<Self> {
-        let instance = wgpu::Instance::default();
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-            ..Default::default()
-        }))
-        .map_err(|error| anyhow!("failed to find a wgpu adapter: {error:?}"))?;
-
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-            label: Some("rusted_rec LightStage"),
-            required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
-            ..Default::default()
-        }))
-        .map_err(|error| anyhow!("failed to create wgpu device: {error:?}"))?;
-
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("LightStage shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("light_stage.wgsl").into()),
-        });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("LightStage pipeline"),
-            layout: None,
-            module: &shader,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
-        let bind_group_layout = pipeline.get_bind_group_layout(0);
-
-        Ok(Self {
-            device,
-            queue,
-            pipeline,
-            bind_group_layout,
-        })
-    }
+    })
 }
 
 #[repr(C)]
@@ -351,10 +269,14 @@ fn build_layer_mask(stage: &LightStage) -> Vec<u32> {
         }
     }
 
-    if let Some(overlay) = stage.blackgoo_overlay.as_ref() {
-        for (index, color) in overlay.pixels().iter().enumerate() {
-            if *color != ColorRGB::WHITE {
-                mask[index] |= 1u32 << 30;
+    if let Some(goo) = stage.blackgoo_mask.as_ref() {
+        let goo_width = goo.width.min(width);
+        let goo_height = goo.height.min(height);
+        for y in 0..goo_height {
+            for x in 0..goo_width {
+                if goo.get(x, y) {
+                    mask[y * width + x] |= 1u32 << 30;
+                }
             }
         }
     }
@@ -506,7 +428,7 @@ fn dispatch_gpu(
 
     let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("LightStage bind group"),
-        layout: &context.bind_group_layout,
+        layout: &context.light_stage_bind_group_layout,
         entries: &[
             wgpu::BindGroupEntry {
                 binding: 0,
@@ -543,58 +465,20 @@ fn dispatch_gpu(
             label: Some("LightStage pass"),
             ..Default::default()
         });
-        pass.set_pipeline(&context.pipeline);
+        pass.set_pipeline(&context.light_stage_pipeline);
         pass.set_bind_group(0, &bind_group, &[]);
         pass.dispatch_workgroups(output_words.div_ceil(64) as u32, 1, 1);
     }
     encoder.copy_buffer_to_buffer(&output_buffer, 0, &staging_buffer, 0, output_bytes);
     queue.submit(Some(encoder.finish()));
 
-    let slice = staging_buffer.slice(..);
-    let (sender, receiver) = mpsc::channel();
-    slice.map_async(wgpu::MapMode::Read, move |result| {
-        let _ = sender.send(result);
-    });
-    device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .map_err(|error| anyhow!("wgpu poll failed: {error:?}"))?;
-    receiver
-        .recv()
-        .map_err(|error| anyhow!("wgpu map callback dropped: {error}"))?
-        .map_err(|error| anyhow!("wgpu map failed: {error:?}"))?;
-
-    let mapped = slice
-        .get_mapped_range()
-        .map_err(|error| anyhow!("wgpu get_mapped_range failed: {error:?}"))?;
-    let packed = mapped
+    let readbacks = readback_buffers(device, &[&staging_buffer])?;
+    let packed = readbacks[0]
         .chunks_exact(std::mem::size_of::<u32>())
         .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
         .collect();
-    drop(mapped);
-    staging_buffer.unmap();
 
     Ok(packed)
-}
-
-fn create_buffer(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    label: &str,
-    data: &[u8],
-    size: u64,
-    usage: wgpu::BufferUsages,
-) -> wgpu::Buffer {
-    let size = size.max(wgpu::COPY_BUFFER_ALIGNMENT as u64);
-    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some(label),
-        size,
-        usage: usage | wgpu::BufferUsages::COPY_DST,
-        mapped_at_creation: false,
-    });
-    if !data.is_empty() {
-        queue.write_buffer(&buffer, 0, data);
-    }
-    buffer
 }
 
 fn cpu_color_lookup(
@@ -698,108 +582,4 @@ fn draw_hive_grass(
             }
         }
     }
-}
-
-fn quadify_members(level: &Level, camera_index: usize, layers: &mut LayerFrames) {
-    let camera = &level.get_cameras()[camera_index];
-    let width = RENDER_COLS * TILE_SIZE;
-    let height = RENDER_ROWS * TILE_SIZE;
-    // With no corner offsets every layer's quad is the identity, so skip the
-    // whole pass instead of scanning every layer just to do nothing.
-    if camera.deformed_quad(width, height, 1.0).is_none() {
-        return;
-    }
-    let workers = std::thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(1)
-        .min(MAX_QUADIFY_WORKERS)
-        .min(LAYER_COUNT);
-    let chunk_size = LAYER_COUNT.div_ceil(workers).max(1);
-    let LayerFrames {
-        layers,
-        gradient_a,
-        gradient_b,
-        decals,
-        any_decals,
-        ..
-    } = layers;
-    let warp_decals = *any_decals;
-    // The depth layers, their two gradient channels, and the decal layers are
-    // independent. Process chunks of them in parallel; each worker keeps its
-    // own scratch image for the in-place warp's source.
-    std::thread::scope(|scope| {
-        let layer_chunks = layers.chunks_mut(chunk_size);
-        let gradient_a_chunks = gradient_a.chunks_mut(chunk_size);
-        let gradient_b_chunks = gradient_b.chunks_mut(chunk_size);
-        let decal_chunks = decals.chunks_mut(chunk_size);
-        for (chunk_index, (((layer_chunk, gradient_a_chunk), gradient_b_chunk), decal_chunk)) in
-            layer_chunks
-                .zip(gradient_a_chunks)
-                .zip(gradient_b_chunks)
-                .zip(decal_chunks)
-                .enumerate()
-        {
-            let start = chunk_index * chunk_size;
-            scope.spawn(move || {
-                let mut scratch_rgb = ImageRGB::filled(width, height, ColorRGB::WHITE);
-                let mut scratch_gradient = Image8::filled(width, height, 255);
-                for (offset, image) in layer_chunk.iter_mut().enumerate() {
-                    let layer_index = start + offset;
-                    let fac = (layer_index as f64 - 5.0) * 1.5;
-                    quadify_image(image, camera, fac, &mut scratch_rgb);
-                    quadify_gradient(
-                        &mut gradient_a_chunk[offset],
-                        camera,
-                        fac,
-                        &mut scratch_gradient,
-                    );
-                    quadify_gradient(
-                        &mut gradient_b_chunk[offset],
-                        camera,
-                        fac,
-                        &mut scratch_gradient,
-                    );
-                    if warp_decals {
-                        quadify_image(&mut decal_chunk[offset], camera, fac, &mut scratch_rgb);
-                    }
-                }
-            });
-        }
-    });
-}
-
-fn quadify_image(
-    image: &mut ImageRGB,
-    camera: &crate::level::Camera,
-    fac: f64,
-    scratch: &mut ImageRGB,
-) {
-    // A warp of an empty layer would only rewrite white pixels that are
-    // already white, so skip the whole pass.
-    if image.is_all(ColorRGB::WHITE) {
-        return;
-    }
-    let Some(quad) = camera.deformed_quad(image.width, image.height, fac) else {
-        return;
-    };
-    scratch.copy_rect_from(0, 0, image, 0, 0, image.width, image.height);
-    let source_rect = LRect::from_size(image.width, image.height);
-    copy_pixels32_quad(image, scratch, quad, source_rect, None);
-}
-
-fn quadify_gradient(
-    image: &mut Image8,
-    camera: &crate::level::Camera,
-    fac: f64,
-    scratch: &mut Image8,
-) {
-    if image.is_all(255) {
-        return;
-    }
-    let Some(quad) = camera.deformed_quad(image.width, image.height, fac) else {
-        return;
-    };
-    scratch.copy_rect_from(0, 0, image, 0, 0, image.width, image.height);
-    let source_rect = LRect::from_size(image.width, image.height);
-    copy_gradient_quad(image, scratch, quad, source_rect);
 }

@@ -38,11 +38,7 @@ impl EffectsStage {
         let post = self.render_effects(level_on_render, rng)?;
         let light = post.post(level_on_render, rng)?;
         if skip_light {
-            Ok(finalize_without_light(
-                light,
-                level_on_render.level,
-                assets,
-            ))
+            finalize_without_light(light, level_on_render.level, assets)
         } else {
             Ok(light.render_light(level_on_render.level, assets))
         }
@@ -60,7 +56,7 @@ impl EffectsStage {
             camera_index,
             solid_matrix,
         } = self;
-        let mut blackgoo_overlay = None;
+        let mut blackgoo_mask = None;
         for effect in &level_on_render.level.effects {
             let mut effect_rng = Rng::new();
             effect_rng.set_seed(effect.seed as u32);
@@ -73,9 +69,9 @@ impl EffectsStage {
                 effect,
                 view_tile_origin: camera_tile_pos,
             };
-            if let Some(blackgoo_overlay_image) = dispatch::render_effect(&mut context)
+            if let Some(blackgoo_mask_image) = dispatch::render_effect(&mut context)
                 .with_context(|| format!("effect render: {}", effect.init.name))?{
-                blackgoo_overlay = Some(blackgoo_overlay_image);
+                blackgoo_mask = Some(blackgoo_mask_image);
             }
         }
         ();
@@ -84,7 +80,7 @@ impl EffectsStage {
             camera_tile_pos,
             camera_pixel_pos,
             camera_index,
-            blackgoo_overlay
+            blackgoo_mask
         })
     }
 }

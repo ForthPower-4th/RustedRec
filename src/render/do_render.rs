@@ -1,7 +1,8 @@
 
 mod assets_loader;
 pub(crate) use assets_loader::AssetStore;
-use crate::render::stages::light_stage::{LightStage, prewarm_gpu_context, warm_gpu_context};
+use crate::render::gpu::{prewarm_gpu_context, warm_gpu_context};
+use crate::render::stages::light_stage::LightStage;
 use crate::render::stages::start_stage::StartStage;
 use rayon::prelude::*;
 use std::ops::Deref;

@@ -1,14 +1,14 @@
 use anyhow::{Result, bail};
-use crate::image_util::{ImageRGB};
+use crate::render::stages::structs::BlackGooMask;
 use super::context::EffectContext;
 use super::effect_parameter_enum::unpack_effect_params;
 use super::effects::{
     arm_growers, assorted_trash, barnacles, black_goo, box_grubs, brain_growers, bubble_grower, cacti, ceiling_lamp, ceramic_chaos, chains, circuit_plants, clovers, club_moss, cobwebs, colored_barnacles, colored_chains, colored_fungi_flowers, colored_hang_roots, colored_lighthouse_flowers, colored_rubble, colored_shadow_plants, colored_thick_roots, colored_wires, coral_growers, corruption_no_eye, cross_roses, daddy_corruption, dandelions, dark_slime, decals_only_slime, dense_mold, destructive_melt, erode, fancy_growers, fat_slime, feather_fern, feather_plants, fern, fez_tree, fingers, foliage, fungi_flowers, fungus_roots, fungus_tree, fuzzy_growers, garbage_spirals, giant_mushroom, grape_roots, grass, grass_growers, growers, hand_growers, hang_roots, head_lamp, high_fern, high_grass, horror_growers, horse_tails, hyacinths, ice_growers, impacts, ivy, l_slime, lavenders, leaf_growers, left_facing_kelp, lighthouse_flowers, little_flowers, lollipop_mold, mama_orblings, meat_blobs, meat_growers, melt, mini_growers, mistletoe, mixed_facing_kelp, mosaic_plants, moss_wall, mushroom_colonies, mushroom_stubs, og_grass, orb_plants, orblings, pattern_chaos, pattern_depth, rain_moss, reeds, restore_as_pipes, restore_as_scaffolding, right_facing_kelp, ring_chains, ripcords, rollers, root_grass, root_plants, roughen, rubble, rust, sand, scales, seed_grass, seed_pods, shadow_plants, slag, slime, slime_x3, small_springs, smoke_weeds, spindles, spinets, sprawlbush, sprawlroots, spud_buds, stained_glass_properties, storm_plants, super_black_goo, super_erode, super_melt, thick_roots, thorn_growers, thunder_growers, ultra_super_erode, upside_down_brain_growers, wastewater_mold, wire_bunches, wires,
 };
-//return value blackgoo_overlay will be utilized in LightStage
-pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<Option<ImageRGB>> {
+//return value blackgoo_mask will be utilized in LightStage
+pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<Option<BlackGooMask>> {
     let params = unpack_effect_params(context.effect)?;
-    let mut blackgoo_overlay = None;
+    let mut blackgoo_mask = None;
     match context.effect.init.name.as_str() {
         "Slime" => slime::render_slime(context, params),
         "Melt" => melt::render_melt(context, params),
@@ -51,7 +51,7 @@ pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<Option<Im
         "Sprawlbush" => sprawlbush::render_sprawlbush(context, params),
         "featherFern" => feather_fern::render_feather_fern(context, params),
         "Fungus Tree" => fungus_tree::render_fungus_tree(context, params),
-        "BlackGoo" => { Ok(blackgoo_overlay = Some(black_goo::render_black_goo(context, params)?)) },
+        "BlackGoo" => { Ok(blackgoo_mask = Some(black_goo::render_black_goo(context, params)?)) },
         "DarkSlime" => dark_slime::render_dark_slime(context, params),
         "Restore As Scaffolding" => restore_as_scaffolding::render_restore_as_scaffolding(context, params),
         "Restore As Pipes" => restore_as_pipes::render_restore_as_pipes(context, params),
@@ -83,7 +83,7 @@ pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<Option<Im
         "Dense Mold" => dense_mold::render_dense_mold(context, params),
         "Ultra Super Erode" => ultra_super_erode::render_ultra_super_erode(context, params),
         "Impacts" => impacts::render_impacts(context, params),
-        "Super BlackGoo" => { Ok(blackgoo_overlay = Some(super_black_goo::render_super_black_goo(context, params)?)) },
+        "Super BlackGoo" => { Ok(blackgoo_mask = Some(super_black_goo::render_super_black_goo(context, params)?)) },
         "Stained Glass Properties" => stained_glass_properties::render_stained_glass_properties(context, params),
         "Colored Barnacles" => colored_barnacles::render_colored_barnacles(context, params),
         "Colored Rubble" => colored_rubble::render_colored_rubble(context, params),
@@ -139,5 +139,5 @@ pub(super) fn render_effect(context: &mut EffectContext<'_>) -> Result<Option<Im
         "Mushroom Colonies" => mushroom_colonies::render_mushroom_colonies(context, params),
         name => bail!("effect '{name}' is not implemented in the current effect runtime"),
     }?;
-    Ok(blackgoo_overlay)
+    Ok(blackgoo_mask)
 }

@@ -47,8 +47,10 @@ pub(in crate::render::stages::effect_stage) fn render_melt(
                     frames.gradient_a[lr].paint_gradient_rect(shifted, &patch_a, full);
                     let patch_b = erosion_gradient_patch(&frames.gradient_b[lr], rct);
                     frames.gradient_b[lr].paint_gradient_rect(shifted, &patch_b, full);
-                    let patch_dc = erosion_rgb_patch(&frames.decals[lr], rct);
-                    frames.decals[lr].paint(&patch_dc, full, shifted, None);
+                    if let Some(decal) = frames.decal_mut(lr) {
+                        let patch_dc = erosion_rgb_patch(decal, rct);
+                        decal.paint(&patch_dc, full, shifted, None);
+                    }
                 }
                 Ok(())
             },

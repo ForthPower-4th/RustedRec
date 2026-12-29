@@ -1,6 +1,6 @@
 # Rust build output
 /target/
-
+/design/
 # IDE / editor state
 /.idea/
 /.vscode/
