@@ -21,7 +21,7 @@ fn paint_slice(
     let effect_color_a = tile.has_tag("effectColorA");
     let effect_color_b = tile.has_tag("effectColorB");
     if colored {
-        frames.any_decals = true;
+        frames.ensure_decals();
     }
     if colored && !effect_color_a && !effect_color_b {
         frames.paint_decal(depth, image, source, dest, None);

@@ -285,7 +285,7 @@ pub(super) fn draw(
             let joint_size = if zero_g { 4.0 } else { 6.0 };
             let colorize = zero_g && item.apply_color;
             if colorize {
-                ctx.frames.any_decals = true;
+                ctx.frames.ensure_decals();
             }
             let quad = quad_points(
                 [

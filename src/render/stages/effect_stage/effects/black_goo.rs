@@ -1,20 +1,30 @@
 use anyhow::Result;
 
-use crate::image_util::{ColorRGB, ImageRGB, LRect};
+use crate::geometry::{tile_center, IVec2, Vec2, TILE_SIZE};
+use crate::image_util::ColorRGB;
 use crate::level::{GeoType, LevelObject};
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
 use crate::render::stages::effect_stage::tiles::for_each_effect_tile;
-use crate::geometry::tile_center;
-use crate::geometry::{IVec2, Vec2};
-//return value BlackGoo_overlay will be utilized during LightStage
+use crate::render::stages::structs::{BlackGooMask, RENDER_COLS, RENDER_ROWS};
+
+mod gpu;
+use gpu::{render_black_goo_coverage, BlackGooInstance};
+
 pub(in crate::render::stages::effect_stage) fn render_black_goo(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
-) -> Result<ImageRGB> {
-    let mut green_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
-    let mut red_overlay = ImageRGB::filled(2000, 1200, ColorRGB::BLACK);
+) -> Result<BlackGooMask> {
+    render_goo(context, true)
+}
+
+/// Shared implementation for BlackGoo and Super BlackGoo. Super BlackGoo is
+/// the same blob effect without the final per-tile active pass.
+pub(super) fn render_goo(
+    context: &mut EffectContext<'_>,
+    include_active_tiles: bool,
+) -> Result<BlackGooMask> {
     let level = context.level_on_render.level;
     let effect = context.effect;
     let view_origin = context.view_tile_origin;
@@ -22,56 +32,27 @@ pub(in crate::render::stages::effect_stage) fn render_black_goo(
         .load_asset("blob")
         .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
 
-    let draw_blob = |target: &mut ImageRGB,
-                     blob: &ImageRGB,
-                     center: Vec2,
-                     half: i32,
-                     jitter_limit: i32,
-                     rng: &mut Rng| {
-        let jitter = |rng: &mut Rng| {
-            let first = rng.random(jitter_limit);
-            rng.random(first)
-        };
-        let l = center.x.round() as i32 - half - jitter(rng);
-        let t = center.y.round() as i32 - half - jitter(rng);
-        let r = center.x.round() as i32 + half + jitter(rng);
-        let b = center.y.round() as i32 + half + jitter(rng);
-        let source_rect = LRect {
-            l: 0,
-            t: 0,
-            r: blob.width as i32,
-            b: blob.height as i32,
-        };
-        target.paint(
-            blob,
-            source_rect,
-            LRect { l, t, r, b },
-            Some(ColorRGB::WHITE),
-        );
-    };
+    let mut green_instances = Vec::new();
+    let mut red_instances = Vec::new();
 
-    // C# clears the parts of the 100x60 overlay that fall outside the level
-    // before painting the in-level blobs.
-    for q in 0..100 {
-        for c in 0..60 {
-            let view_tile = IVec2::new(q, c);
+    // The overlay used to be initialized black and then had white rectangles
+    // filled for out-of-level tiles. The packed representation only needs the
+    // inverse of that mask: pixels outside the level are holes (goo = 0).
+    let tile_row_words = RENDER_COLS.div_ceil(32);
+    let mut in_bounds = vec![0u32; RENDER_ROWS * tile_row_words];
+    for q in 0..RENDER_COLS {
+        for c in 0..RENDER_ROWS {
+            let view_tile = IVec2::new(q as i32, c as i32);
             let world_tile = view_tile + view_origin;
-            if !level.within_level_bounds(world_tile) {
-                let rect = LRect {
-                    l: q * 20,
-                    t: c * 20,
-                    r: (q + 1) * 20,
-                    b: (c + 1) * 20,
-                };
-                green_overlay.fill_lrect(rect, ColorRGB::WHITE);
-                red_overlay.fill_lrect(rect, ColorRGB::WHITE);
+            if level.within_level_bounds(world_tile) {
+                in_bounds[c * tile_row_words + q / 32] |= 1u32 << (q % 32);
             }
         }
     }
 
-    for q in 0..100 {
-        for c in 0..60 {
-            let view_tile = IVec2::new(q, c);
+    for q in 0..RENDER_COLS {
+        for c in 0..RENDER_ROWS {
+            let view_tile = IVec2::new(q as i32, c as i32);
             let world_tile = view_tile + view_origin;
             if !level.within_level_bounds(world_tile) {
                 continue;
@@ -84,8 +65,8 @@ pub(in crate::render::stages::effect_stage) fn render_black_goo(
                 for d in 1..=10 {
                     for e in 1..=10 {
                         let point = base + Vec2::new((d * 2) as f32, (e * 2) as f32);
-                        draw_blob(&mut green_overlay, blob.as_ref(), point, 6, 11, &mut *context.rng);
-                        draw_blob(&mut red_overlay, blob.as_ref(), point, 7, 14, &mut *context.rng);
+                        green_instances.push(make_instance(point, 6, 11, &mut *context.rng));
+                        red_instances.push(make_instance(point, 7, 14, &mut *context.rng));
                     }
                 }
             } else {
@@ -94,58 +75,85 @@ pub(in crate::render::stages::effect_stage) fn render_black_goo(
                     && level.cell_geo(world_tile, 1) == GeoType::Solid;
                 if wall {
                     let point = tile_center(view_tile);
-                    draw_blob(&mut green_overlay, blob.as_ref(), point, 4, 9, &mut *context.rng);
-                    draw_blob(&mut red_overlay, blob.as_ref(), point, 7, 9, &mut *context.rng);
-                    draw_blob(&mut green_overlay, blob.as_ref(), point, 4, 9, &mut *context.rng);
-                    draw_blob(&mut red_overlay, blob.as_ref(), point, 7, 9, &mut *context.rng);
+                    green_instances.push(make_instance(point, 4, 9, &mut *context.rng));
+                    red_instances.push(make_instance(point, 7, 9, &mut *context.rng));
+                    green_instances.push(make_instance(point, 4, 9, &mut *context.rng));
+                    red_instances.push(make_instance(point, 7, 9, &mut *context.rng));
                 }
             }
         }
     }
 
-    for_each_effect_tile(context, |tile_context, world_tile, _strength| {
-        let view_tile = tile_context.view_tile(world_tile);
-        let blob = tile_context
-            .load_asset("blob")
-            .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
-        let frames = &mut *tile_context.frames;
-        let rng = &mut *tile_context.rng;
-        let base = tile_center(view_tile) + Vec2::new(-10.0, -10.0);
-        for d in 1..=10 {
-            for e in 1..=10 {
-                let point = base + Vec2::new((d * 2) as f32, (e * 2) as f32);
-                if frames.layers[0].pixel(point) == ColorRGB::WHITE {
-                    draw_blob(&mut green_overlay, blob.as_ref(), point, 6, 11, rng);
-                    draw_blob(&mut red_overlay, blob.as_ref(), point, 7, 14, rng);
+    if include_active_tiles {
+        for_each_effect_tile(context, |tile_context, world_tile, _strength| {
+            let view_tile = tile_context.view_tile(world_tile);
+            let frames = &mut *tile_context.frames;
+            let rng = &mut *tile_context.rng;
+            let base = tile_center(view_tile) + Vec2::new(-10.0, -10.0);
+            for d in 1..=10 {
+                for e in 1..=10 {
+                    let point = base + Vec2::new((d * 2) as f32, (e * 2) as f32);
+                    if frames.layers[0].pixel(point) == ColorRGB::WHITE {
+                        green_instances.push(make_instance(point, 6, 11, rng));
+                        red_instances.push(make_instance(point, 7, 14, rng));
+                    }
+                }
+            }
+            Ok(())
+        })?;
+    }
+
+    let width = RENDER_COLS * TILE_SIZE;
+    let height = RENDER_ROWS * TILE_SIZE;
+    let coverage =
+        render_black_goo_coverage(blob.as_ref(), &green_instances, &red_instances, width, height)?;
+
+    let mut red_goo = BlackGooMask::new(width, height);
+    let layer0 = &mut context.frames.layers[0];
+    let layer0_data = layer0.pixels_mut();
+    let green_coverage = &coverage.green;
+    let red_coverage = &coverage.red;
+
+    for tile_y in 0..RENDER_ROWS {
+        for tile_x in 0..RENDER_COLS {
+            let word = in_bounds[tile_y * tile_row_words + tile_x / 32];
+            if (word >> (tile_x % 32)) & 1 == 0 {
+                continue;
+            }
+            let y0 = tile_y * TILE_SIZE;
+            let x0 = tile_x * TILE_SIZE;
+            for y in y0..y0 + TILE_SIZE {
+                for x in x0..x0 + TILE_SIZE {
+                    let index = y * width + x;
+                    let goo_green = green_coverage[index] == 0;
+                    let goo_red = red_coverage[index] == 0;
+                    if goo_red {
+                        layer0_data[index] = ColorRGB::RED;
+                        red_goo.set(x, y);
+                    } else if goo_green {
+                        layer0_data[index] = ColorRGB::new(0, 255, 0);
+                    }
                 }
             }
         }
-        Ok(())
-    })?;
+    }
 
-    let frames = &mut *context.frames;
-    let full = LRect {
-        l: 0,
-        t: 0,
-        r: 2000,
-        b: 1200,
+    Ok(red_goo)
+}
+
+fn make_instance(
+    center: Vec2,
+    half: i32,
+    jitter_limit: i32,
+    rng: &mut Rng,
+) -> BlackGooInstance {
+    let jitter = |rng: &mut Rng| {
+        let first = rng.random(jitter_limit);
+        rng.random(first)
     };
-    frames.paint_layer_transparent(
-        0,
-        &green_overlay,
-        full,
-        full,
-        Some(ColorRGB::new(0, 255, 0)),
-    );
-    frames.paint_layer_transparent(
-        0,
-        &red_overlay,
-        full,
-        full,
-        Some(ColorRGB::new(255, 0, 0)),
-    );
-    // The C# effect resets `blackOutImg1` but deliberately leaves
-    // `blackOutImg2` alive so `renderLightStart` can use it as a blocker in
-    // the active-light mask and as layer-0 decal input.
-    Ok(red_overlay)
+    let l = center.x.round() as i32 - half - jitter(rng);
+    let t = center.y.round() as i32 - half - jitter(rng);
+    let r = center.x.round() as i32 + half + jitter(rng);
+    let b = center.y.round() as i32 + half + jitter(rng);
+    BlackGooInstance::new(l, t, r - l, b - t)
 }

@@ -33,7 +33,7 @@ pub(in crate::render::stages::effect_stage) fn render_fat_slime(
                 }
                 let cl_a = pixel_gradient(&frames.gradient_a[lr], point);
                 let cl_b = pixel_gradient(&frames.gradient_b[lr], point);
-                let cl_dc = frames.decals[lr].pixel(point);
+                let cl_dc = frames.decal_pixel(lr, point);
 
                 let ofst = rng.random(2) - 1;
                 let r1 = rng.random(6);
@@ -61,7 +61,7 @@ pub(in crate::render::stages::effect_stage) fn render_fat_slime(
                 let on_dc = cl_dc != ColorRGB::WHITE;
                 if grad_af {
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(first, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(first, cl_dc);
                     }
                     if let Some(value) = cl_a {
                         frames.gradient_a[nw_lr].fill_lrect(first, value);
@@ -80,7 +80,7 @@ pub(in crate::render::stages::effect_stage) fn render_fat_slime(
                 frames.layers[nw_lr].fill_lrect(second, color);
                 if grad_af {
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(second, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(second, cl_dc);
                     }
                     if let Some(value) = cl_a {
                         frames.gradient_a[nw_lr].fill_lrect(second, value);

@@ -562,7 +562,7 @@ fn draw_tile_image(
         let effect_color_a = tile.has_tag("effectColorA");
         let effect_color_b = tile.has_tag("effectColorB");
         if colored {
-            frames.any_decals = true;
+            frames.ensure_decals();
         }
         let base_depth = layer * 10;
         let mut depth = (base_depth as i32 + depth_offset)

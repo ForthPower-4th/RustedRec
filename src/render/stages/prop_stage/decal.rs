@@ -21,7 +21,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
         return Ok(());
     };
 
-    ctx.frames.any_decals = true;
+    ctx.frames.ensure_decals();
 
     let width = i32::try_from(pixel_size.width).unwrap_or(i32::MAX);
     let height = i32::try_from(pixel_size.height).unwrap_or(i32::MAX);
@@ -72,7 +72,14 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
 
     let mut depth = item.depth;
     for _ in 0..item.custom_depth {
-        if depth < 0 || depth >= ctx.frames.decals.len() as i32 {
+        if depth < 0
+            || depth
+                >= ctx
+                    .frames
+                    .decals
+                    .as_ref()
+                    .map_or(0, |decals| decals.len()) as i32
+        {
             break;
         }
         let offset = (depth - depth_zero) as f32;

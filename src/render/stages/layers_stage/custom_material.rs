@@ -72,7 +72,7 @@ impl MaterialColorTags {
 }
 
 fn clear_decal_region(frames: &mut LayerFrames, depth: usize, geo: i32, dest: LRect) {
-    let Some(decal) = frames.decals.get_mut(depth) else {
+    let Some(decal) = frames.decal_mut(depth) else {
         return;
     };
     if (2..=5).contains(&geo) {
@@ -114,7 +114,7 @@ fn write_material_colors(
     mask_geo: Option<i32>,
 ) {
     if tags.colored {
-        frames.any_decals = true;
+        frames.ensure_decals();
     }
     if tags.uses_decal() {
         frames.paint_decal(depth, image, color_source, dest, None);
@@ -168,7 +168,7 @@ fn draw_texture(
         .any(|tag| tag.eq_ignore_ascii_case("textureOnFloor"));
     let color_tags = MaterialColorTags::from_tags(&texture.tags);
     if color_tags.colored {
-        frames.any_decals = true;
+        frames.ensure_decals();
     }
     let tile_size = TILE_SIZE as i32;
 
@@ -1127,8 +1127,6 @@ fn pattern_region_seed(tile_seed: u32, width: usize, layer: usize, region: IVec2
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render::do_render::AssetStore;
-    use std::sync::Arc;
 
     fn one_pixel_black() -> ImageRGB {
         ImageRGB::filled(1, 1, ColorRGB::BLACK)
@@ -1163,8 +1161,8 @@ mod tests {
             None,
         );
 
-        assert!(frames.any_decals);
-        assert_eq!(frames.decals[0].pixels()[0], ColorRGB::BLACK);
+        assert!(frames.decals.is_some());
+        assert_eq!(frames.decals.as_ref().unwrap()[0].pixels()[0], ColorRGB::BLACK);
         assert_eq!(frames.gradient_a[0].pixels()[0], 255);
         assert_eq!(frames.gradient_b[0].pixels()[0], 255);
     }
@@ -1191,8 +1189,8 @@ mod tests {
 
         // `colored` still sets the global decal flag in C#, even when an
         // effect-color tag selects the gradient path instead of the decal path.
-        assert!(frames.any_decals);
-        assert_eq!(frames.decals[0].pixels()[0], ColorRGB::WHITE);
+        assert!(frames.decals.is_some());
+        assert_eq!(frames.decals.as_ref().unwrap()[0].pixels()[0], ColorRGB::WHITE);
         assert_eq!(frames.gradient_a[0].pixels()[0], 0);
         assert_eq!(frames.gradient_b[0].pixels()[0], 0);
     }

@@ -140,7 +140,7 @@ impl FinalizeStage {
         );
 
         let mut final_decal_image = ImageRGB::filled(FINAL_WIDTH, FINAL_HEIGHT, ColorRGB::WHITE);
-        if self.layers.any_decals {
+        if let Some(decals) = self.layers.decals.as_ref() {
             let mut dump = ImageRGB::filled(
                 cols + margin as usize * 2,
                 rows + margin as usize * 2,
@@ -148,7 +148,7 @@ impl FinalizeStage {
             );
             flatten_decals(
                 &mut final_decal_image,
-                &self.layers.decals,
+                decals,
                 &self.layers.layers,
                 &mut dump,
                 margin,
@@ -165,7 +165,7 @@ impl FinalizeStage {
             fog_image,
             flattened_gradient_a,
             flattened_gradient_b,
-            any_decals: self.layers.any_decals
+            any_decals: self.layers.decals.is_some()
         }
     }
 }

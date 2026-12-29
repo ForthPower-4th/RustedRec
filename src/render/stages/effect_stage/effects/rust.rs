@@ -48,7 +48,7 @@ pub(in crate::render::stages::effect_stage) fn render_rust(
                     None
                 };
                 let cl_dc = if (lr as i32) >= dmin && (lr as i32) <= dmax {
-                    frames.decals[lr].pixel(point)
+                    frames.decal_pixel(lr, point)
                 } else {
                     ColorRGB::WHITE
                 };
@@ -70,7 +70,7 @@ pub(in crate::render::stages::effect_stage) fn render_rust(
                 frames.layers[nw_lr].paint(dot, dot.rect(), rust_rect, Some(cl));
                 if grad_af {
                     if cl_dc != ColorRGB::WHITE {
-                        frames.decals[nw_lr].paint(dot, dot.rect(), rust_rect, Some(cl_dc));
+                        frames.ensure_decals()[nw_lr].paint(dot, dot.rect(), rust_rect, Some(cl_dc));
                     }
                     if let Some(value) = cl_a {
                         let _ = value;

@@ -59,7 +59,7 @@ pub(in crate::render::stages::effect_stage) fn render_barnacles(
                     None
                 };
                 let cl_dc = if in_range {
-                    frames.decals[lr].pixel(point)
+                    frames.decal_pixel(lr, point)
                 } else {
                     ColorRGB::WHITE
                 };
@@ -75,7 +75,7 @@ pub(in crate::render::stages::effect_stage) fn render_barnacles(
                     frames.layers[nw_lr].paint(b1, b1.rect(), rect1, Some(cl));
                     if grad_af {
                         if cl_dc != ColorRGB::WHITE {
-                            frames.decals[nw_lr].paint(b1, b1.rect(), rect1, Some(cl_dc));
+                            frames.ensure_decals()[nw_lr].paint(b1, b1.rect(), rect1, Some(cl_dc));
                         }
                         if cl_a.is_some() {
                             frames.gradient_a[nw_lr].paint_gradient_rect(rect1, b1, b1.rect());
@@ -103,7 +103,7 @@ pub(in crate::render::stages::effect_stage) fn render_barnacles(
                     frames.layers[nw_lr].paint(dot, dot.rect(), rect, Some(color));
                     if grad_af {
                         if cl_dc != ColorRGB::WHITE {
-                            frames.decals[nw_lr].paint(dot, dot.rect(), rect, Some(cl_dc));
+                            frames.ensure_decals()[nw_lr].paint(dot, dot.rect(), rect, Some(cl_dc));
                         }
                         if cl_a.is_some() {
                             frames.gradient_a[nw_lr].paint_gradient_rect(rect, dot, dot.rect());

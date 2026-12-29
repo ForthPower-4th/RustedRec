@@ -131,7 +131,7 @@ fn draw_cracks(
     }
     if do_color && matches!(variant, CeramicVariant::Default) {
         for q in 2..=8 {
-            frames.decals[layer * 10 + q].fill_rect(gx, gy, gw, gh, clr);
+            frames.ensure_decals()[layer * 10 + q].fill_rect(gx, gy, gw, gh, clr);
         }
     }
 }
@@ -319,7 +319,7 @@ pub(super) fn draw(
     let (chaos, effect_do_color) = ceramic_effects(level, layer, item.ax, item.ay);
     let do_color = variant == CeramicVariant::Default && effect_do_color;
     if do_color {
-        frames.any_decals = true;
+        frames.ensure_decals();
     }
     let geo = level.get_level_cell(layer, item.ax, item.ay).geo;
     let (suffix, platform) = match geo {

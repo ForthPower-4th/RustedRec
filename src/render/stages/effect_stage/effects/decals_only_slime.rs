@@ -28,14 +28,14 @@ pub(in crate::render::stages::effect_stage) fn render_decals_only_slime(
                 }
                 let cl_a = pixel_gradient(&frames.gradient_a[lr], point);
                 let cl_b = pixel_gradient(&frames.gradient_b[lr], point);
-                let cl_dc = frames.decals[lr].pixel(point);
+                let cl_dc = frames.decal_pixel(lr, point);
                 let ofst = rng.random(2) - 1;
                 let r1 = rng.random(6);
                 let r2 = rng.random(r1);
                 let lgt = 3 + rng.random(r2);
                 let first = LRect::from_point_offset(point, ofst, 0, 1 + ofst, lgt);
                 if cl_dc != ColorRGB::WHITE {
-                    frames.decals[lr].fill_lrect(first, cl_dc);
+                    frames.ensure_decals()[lr].fill_lrect(first, cl_dc);
                 }
                 if let Some(value) = cl_a {
                     frames.gradient_a[lr].fill_lrect(first, value);
@@ -49,7 +49,7 @@ pub(in crate::render::stages::effect_stage) fn render_decals_only_slime(
                     LRect::from_point_offset(point, ofst - 1, 1, 1 + ofst - 1, lgt - 1)
                 };
                 if cl_dc != ColorRGB::WHITE {
-                    frames.decals[lr].fill_lrect(second, cl_dc);
+                    frames.ensure_decals()[lr].fill_lrect(second, cl_dc);
                 }
                 if let Some(value) = cl_a {
                     frames.gradient_a[lr].fill_lrect(second, value);

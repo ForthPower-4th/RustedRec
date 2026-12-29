@@ -43,7 +43,7 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
                     None
                 };
                 let cl_dc = if (lr as i32) >= dmin && (lr as i32) <= dmax {
-                    frames.decals[lr].pixel(point)
+                    frames.decal_pixel(lr, point)
                 } else {
                     ColorRGB::WHITE
                 };
@@ -62,7 +62,7 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
                     let on_dc = cl_dc != ColorRGB::WHITE;
                     frames.layers[nw_lr].fill_lrect(rect, cl);
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(rect, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(rect, cl_dc);
                     }
                     if let Some(value) = cl_a {
                         frames.gradient_a[nw_lr].fill_lrect(rect, value);
@@ -77,7 +77,7 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
                     };
                     frames.layers[nw_lr].fill_lrect(second, cl);
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(second, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(second, cl_dc);
                     }
                     if let Some(value) = cl_a {
                         frames.gradient_a[nw_lr].fill_lrect(second, value);
@@ -89,7 +89,7 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
                     let on_dc = cl_dc != ColorRGB::WHITE;
                     frames.layers[nw_lr].fill_lrect(rect, cl);
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(rect, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(rect, cl_dc);
                     }
                     let second = if rng.random(2) == 1 {
                         LRect::from_point_offset(point, ofst + 1, 1, 1 + ofst + 1, lgt - 1)
@@ -98,7 +98,7 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
                     };
                     frames.layers[nw_lr].fill_lrect(second, cl);
                     if on_dc {
-                        frames.decals[nw_lr].fill_lrect(second, cl_dc);
+                        frames.ensure_decals()[nw_lr].fill_lrect(second, cl_dc);
                     }
                 } else {
                     frames.layers[nw_lr].fill_lrect(rect, cl);
