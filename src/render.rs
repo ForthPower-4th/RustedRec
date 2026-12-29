@@ -1,5 +1,5 @@
 pub mod do_render;
-mod gpu;
+pub(crate) mod gpu;
 mod image;
 mod level_text;
 mod rng;

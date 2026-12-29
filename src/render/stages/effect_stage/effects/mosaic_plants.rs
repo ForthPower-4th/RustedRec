@@ -34,7 +34,7 @@ pub(in crate::render::stages::effect_stage) fn render_mosaic_plants(
     let detail_tint = detail_color.rgb();
     let detail_gradient_layer = detail_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let size = context.level_on_render.level.level_size_tiles();
+    let size = context.level.level_size_tiles();
 
     // `initMosaicPlants` runs once before the effect's tiles. Its RNG uses the
     // effect seed, exactly like the C# global `mosaicPlantStarts` setup.
@@ -117,12 +117,8 @@ pub(in crate::render::stages::effect_stage) fn render_mosaic_plants(
         peaks
     };
 
-    let pixel = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
-    let leaf = context
-        .load_asset("mosaicLeafGraf")
-        .ok_or_else(|| anyhow::anyhow!("mosaicLeafGraf asset missing"))?;
+    let pixel = context.assets.load_member("pxl");
+    let leaf = context.assets.load_member("mosaicLeafGraf");
 
     for_each_effect_tile(context, |tile_context, world_tile, _strength| {
         let frames = &mut *tile_context.frames;

@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{grid_pos, tile_center, Vec2, LRect};
@@ -16,35 +16,27 @@ pub(in crate::render::stages::effect_stage) fn render_growers(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let flowerhead = context
-        .load_asset("flowerhead")
-        .ok_or_else(|| anyhow!("flowerhead asset missing"))?;
+    let flowerhead = context.assets.load_member("flowerhead");
     let huge_flower_mask = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("hugeFlowerMask")
-                .ok_or_else(|| anyhow!("hugeFlowerMask asset missing"))?,
+            context.assets.load_member("hugeFlowerMask"),
         )
     } else {
         None
     };
     let huge_flower_mask_mask = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("hugeFlowerMaskMask")
-                .ok_or_else(|| anyhow!("hugeFlowerMaskMask asset missing"))?,
+            context.assets.load_member("hugeFlowerMaskMask"),
         )
     } else {
         None
     };
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow!("pxl asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
         let frames = &mut *context.frames;
         let rng = &mut *context.rng;

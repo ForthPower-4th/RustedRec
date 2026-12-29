@@ -23,7 +23,7 @@ pub(in crate::render::stages::effect_stage) fn render_mushroom_colonies(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
@@ -82,15 +82,13 @@ pub(in crate::render::stages::effect_stage) fn render_mushroom_colonies(
                     / 2.0)
                     .clamp(0.0, 1.0);
                 let source = tile_context
-                    .level_on_render
-                    .load_member("MushroomColonyGraf")
-                    .ok_or_else(|| anyhow::anyhow!("MushroomColonyGraf asset missing"))?;
+                    .assets
+                    .load_member("MushroomColonyGraf");
                 frames.paint_layer_quad(depth, source.as_ref(), qd, qd2, Some(color));
                 if gradient_layer < 2 {
                     let gradient = tile_context
-                        .level_on_render
-                        .load_member("MushroomColonyGrad")
-                        .ok_or_else(|| anyhow::anyhow!("MushroomColonyGrad asset missing"))?;
+                        .assets
+                        .load_member("MushroomColonyGrad");
                     frames.paint_effect_color_quad(
                         gradient_layer == 0,
                         depth,

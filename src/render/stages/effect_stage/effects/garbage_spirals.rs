@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -21,9 +21,7 @@ pub(in crate::render::stages::effect_stage) fn render_garbage_spirals(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
 
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow!("pxl asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
 
     let paint_quad = |frames: &mut LayerFrames, depth: i32, quad: [Vec2; 4]| {
         frames.paint_layer_quad(depth, pxl.as_ref(), quad, pxl.rect(), Some(color));
@@ -48,7 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_garbage_spirals(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let effect = tile_context.effect;
         let frames = &mut *tile_context.frames;

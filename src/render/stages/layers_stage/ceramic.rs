@@ -166,7 +166,7 @@ fn paint_tile(
     do_color: bool,
     chaos: f32,
     rng: &mut Rng,
-    assets : &mut AssetStore,
+    assets : &AssetStore,
     clr: ColorRGB,
 ) {
     if chaos != 0.0 {
@@ -306,7 +306,7 @@ pub(super) fn draw(
     material_fixes: bool,
     variant: CeramicVariant,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,

@@ -124,8 +124,8 @@ fn draw_large_chain(
     } else {
         ("largeChainGraf2", "largeChainGraf2HighLight")
     };
-    let image = ctx.level_on_render.load_member(image_name);
-    let highlight = ctx.level_on_render.load_member(highlight_name);
+    let image = ctx.assets.load_member_opt(image_name);
+    let highlight = ctx.assets.load_member_opt(highlight_name);
     if let Some(image) = image {
         for a in 0..=5 {
             let source = LRect {
@@ -181,8 +181,8 @@ fn draw_bike_chain(
 ) {
     let bolt_name = format!("{}Bolt", prefix);
     let segment_name = format!("{}Segment", prefix);
-    let bolt = ctx.level_on_render.load_member(&bolt_name);
-    let segment = ctx.level_on_render.load_member(&segment_name);
+    let bolt = ctx.assets.load_member_opt(&bolt_name);
+    let segment = ctx.assets.load_member_opt(&segment_name);
     let dr = geometry::move_to_point(pos, last_pos, 1.0);
     let pnt_a = last_pos + dr * width;
     let pnt_b = pos - dr * width;

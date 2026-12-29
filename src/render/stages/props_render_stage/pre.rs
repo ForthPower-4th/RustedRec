@@ -1,7 +1,8 @@
 use anyhow::Result;
 
 use crate::geometry::{IVec2, UVec2};
-use crate::render::do_render::LevelOnRender;
+use crate::level::Level;
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::stages::prop_stage::{GeneratedProp, PropStage};
 use crate::render::stages::structs::LayerFrames;
@@ -19,7 +20,12 @@ pub struct PropsPreStage {
 }
 
 impl PropsPreStage {
-    pub fn pre(self, level_on_render: &LevelOnRender<'_>, rng: &mut Rng) -> Result<EffectsStage> {
+    pub fn render_pre_props(
+        self,
+        level_on_render: &Level,
+        rng: &mut Rng,
+        assets: &AssetStore
+    ) -> Result<EffectsStage> {
         let PropsPreStage {
             mut layers,
             generated_props,
@@ -28,7 +34,7 @@ impl PropsPreStage {
             camera_index,
             solid_matrix,
         } = self;
-        PropStage::new(&mut layers, level_on_render, camera_tile_pos, rng).pre(&generated_props)?;
+        PropStage::new(&mut layers, level_on_render, camera_tile_pos, rng).pre(&generated_props, assets)?;
         Ok(EffectsStage {
             layers,
             camera_tile_pos,
@@ -36,15 +42,5 @@ impl PropsPreStage {
             camera_index,
             solid_matrix,
         })
-    }
-
-    pub fn skip_props(self) -> EffectsStage {
-        EffectsStage {
-            layers: self.layers,
-            camera_tile_pos: self.camera_tile_pos,
-            camera_pixel_pos: self.camera_pixel_pos,
-            camera_index: self.camera_index,
-            solid_matrix: self.solid_matrix,
-        }
     }
 }

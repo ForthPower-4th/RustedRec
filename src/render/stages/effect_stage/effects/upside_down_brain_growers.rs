@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -18,26 +18,18 @@ pub(in crate::render::stages::effect_stage) fn render_upside_down_brain_growers(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer;
-    let lumpy = context
-        .load_asset("lumpyCircle")
-        .ok_or_else(|| anyhow!("lumpyCircle asset missing"))?;
-    let brain_graf = context
-        .load_asset("BrainGrowerGraf")
-        .ok_or_else(|| anyhow!("BrainGrowerGraf asset missing"))?;
+    let lumpy = context.assets.load_member("lumpyCircle");
+    let brain_graf = context.assets.load_member("BrainGrowerGraf");
     let efct_gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("EfctGradient")
-                .ok_or_else(|| anyhow!("EfctGradient asset missing"))?,
+            context.assets.load_member("EfctGradient"),
         )
     } else {
         None
     };
     let brain_gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("BrainGrowerGrad")
-                .ok_or_else(|| anyhow!("BrainGrowerGrad asset missing"))?,
+            context.assets.load_member("BrainGrowerGrad"),
         )
     } else {
         None

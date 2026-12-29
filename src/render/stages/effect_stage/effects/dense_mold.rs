@@ -18,14 +18,10 @@ pub(in crate::render::stages::effect_stage) fn render_dense_mold(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let source = context
-        .load_asset("denseMoldGraf")
-        .ok_or_else(|| anyhow::anyhow!("denseMoldGraf asset missing"))?;
+    let source = context.assets.load_member("denseMoldGraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("denseMoldGrad")
-                .ok_or_else(|| anyhow::anyhow!("denseMoldGrad asset missing"))?,
+            context.assets.load_member("denseMoldGrad"),
         )
     } else {
         None
@@ -35,7 +31,7 @@ pub(in crate::render::stages::effect_stage) fn render_dense_mold(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let bldr = strength * 1.5;
         let repeat_count = (strength * 0.01 * 20.0).floor() as i32;
         let offsets = [-1, 1, -2, 2];

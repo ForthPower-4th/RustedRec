@@ -17,14 +17,14 @@ pub(in crate::render::stages::effect_stage) fn render_lollipop_mold(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             5.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 if (rng.random(300) as f32) > strength {
                     let mut rnd = rng.random(3) - 1;
                     if strength > 60.0 {
@@ -45,9 +45,7 @@ pub(in crate::render::stages::effect_stage) fn render_lollipop_mold(
                         py as f32 + len,
                         ang,
                     );
-                    let stem = level_on_render
-                        .load_member("pxl")
-                        .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
+                    let stem = assets.load_member("pxl");
                     frames.paint_layer_quad(
                         depth,
                         stem.as_ref(),
@@ -73,9 +71,7 @@ pub(in crate::render::stages::effect_stage) fn render_lollipop_mold(
                         py as f32 + 10.0 * sz,
                         ang,
                     );
-                    let source = level_on_render
-                        .load_member("lollipopMoldGraf")
-                        .ok_or_else(|| anyhow::anyhow!("lollipopMoldGraf asset missing"))?;
+                    let source = assets.load_member("lollipopMoldGraf");
                     let source_rect = LRect {
                         l: 20 * rnd,
                         t: 1,

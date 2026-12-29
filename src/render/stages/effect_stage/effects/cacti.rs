@@ -17,18 +17,11 @@ pub(in crate::render::stages::effect_stage) fn render_cacti(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
-        let circle = level_on_render
-            .load_member("bigCircle")
-            .ok_or_else(|| anyhow::anyhow!("bigCircle asset missing"))?;
+        let circle = context.assets.load_member("bigCircle");
         let soft_brush = if gradient_layer < 2 {
-            Some(
-                level_on_render
-                    .load_member("softBrush1")
-                    .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
-            )
+            Some(context.assets.load_member("softBrush1"))
         } else {
             None
         };
@@ -38,7 +31,7 @@ pub(in crate::render::stages::effect_stage) fn render_cacti(
             world_tile,
             strength,
             3.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, _assets| {
                 let layer = depth / 10;
                 let geo = level.cell_geo(world_tile, layer);
                 let mut repeat = 1i32;

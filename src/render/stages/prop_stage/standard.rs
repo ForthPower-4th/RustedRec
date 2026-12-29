@@ -22,9 +22,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
     let Some(pixel_size) = item.init.pixel_size else {
         return Ok(());
     };
-    let Some(image) = ctx.level_on_render.load_prop_asset(item.init) else {
-        return Ok(());
-    };
+    let image = ctx.assets.load_prop_asset(item.init);
 
     if colored {
         ctx.frames.ensure_decals();

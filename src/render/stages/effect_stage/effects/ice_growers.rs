@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -19,24 +19,17 @@ pub(in crate::render::stages::effect_stage) fn render_ice_growers(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let bush = context
-        .load_asset("iceBushGraf")
-        .ok_or_else(|| anyhow!("iceBushGraf asset missing"))?;
+    let bush = context.assets.load_member("iceBushGraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("iceBushGrad")
-                .ok_or_else(|| anyhow!("iceBushGrad asset missing"))?,
+            context.assets.load_member("iceBushGrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .ok_or_else(|| anyhow!("softBrush1 asset missing"))?,
-        )
+            context.assets.load_member("softBrush1"))
     } else {
         None
     };
@@ -44,7 +37,7 @@ pub(in crate::render::stages::effect_stage) fn render_ice_growers(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
         let effect = context.effect;
         let frames = &mut *context.frames;

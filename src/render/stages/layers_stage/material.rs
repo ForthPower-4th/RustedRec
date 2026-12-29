@@ -32,7 +32,7 @@ pub(super) fn draw_group(
     mega_trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let assets = assets;
     match info.render_type {

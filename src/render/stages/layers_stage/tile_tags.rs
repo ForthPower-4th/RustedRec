@@ -16,7 +16,7 @@ pub(super) fn draw(
     c: usize,
     tile: &Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     if tile.tags.is_empty() {
         return;
@@ -183,7 +183,7 @@ fn draw_big_sign(
     is_b: bool,
     big_sign_gradient: &ImageRGB,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let signs1 = assets.load_member("bigSigns1");
     let signs2 = assets.load_member("bigSigns2");

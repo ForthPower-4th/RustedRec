@@ -1,6 +1,7 @@
+use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
 use crate::geometry::IVec2;
-use crate::level::Effect;
-use crate::render::do_render::LevelOnRender;
+use crate::level::{Effect, Level};
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::render::stages::structs::SolidMatrix;
@@ -8,10 +9,11 @@ use crate::render::stages::structs::SolidMatrix;
 pub(super) struct EffectContext<'a> {
     pub frames: &'a mut LayerFrames,
     pub rng: &'a mut Rng,
-    pub level_on_render: &'a LevelOnRender<'a>,
+    pub level: &'a Level,
     pub solid_matrix: &'a SolidMatrix,
     pub effect: &'a Effect,
     pub view_tile_origin: IVec2,
+    pub assets: &'a AssetStore
 }
 
 impl EffectContext<'_> {
@@ -19,10 +21,7 @@ impl EffectContext<'_> {
         world_tile - self.view_tile_origin
     }
 
-    pub(super) fn load_asset(
-        &self,
-        name: &str,
-    ) -> Option<std::sync::Arc<crate::image_util::ImageRGB>> {
-        self.level_on_render.load_member(name)
+    pub(super) fn config_bool(&self, key: &str) -> bool {
+        DRIZZLE_CONFIG.bool_value(key).unwrap_or(false)
     }
 }

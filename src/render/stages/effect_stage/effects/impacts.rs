@@ -11,15 +11,9 @@ pub(in crate::render::stages::effect_stage) fn render_impacts(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let impact1 = context
-        .load_asset("Impact1")
-        .ok_or_else(|| anyhow::anyhow!("Impact1 asset missing"))?;
-    let impact2 = context
-        .load_asset("Impact2")
-        .ok_or_else(|| anyhow::anyhow!("Impact2 asset missing"))?;
-    let impact3 = context
-        .load_asset("Impact3")
-        .ok_or_else(|| anyhow::anyhow!("Impact3 asset missing"))?;
+    let impact1 = context.assets.load_member("Impact1");
+    let impact2 = context.assets.load_member("Impact2");
+    let impact3 = context.assets.load_member("Impact3");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

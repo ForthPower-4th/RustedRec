@@ -1,4 +1,4 @@
-use anyhow::{Result, anyhow, bail};
+use anyhow::{anyhow, bail, Context, Result};
 use num_enum::TryFromPrimitive;
 
 use crate::database::effects_database::{CustomEffectConfig, PlantColor};
@@ -403,8 +403,8 @@ fn option_index(effect: &Effect, name: &str) -> Option<usize> {
 }
 
 fn option_choice(effect: &Effect, name: &str) -> Result<u8> {
-    let index = option_index(effect, name)
-        .ok_or_else(|| anyhow!("effect '{}' has no '{name}' option", effect.init.name))?;
+    let effect_name = effect.init.name.as_str();
+    let index = option_index(effect, name).context(format!("cannot index Effect {effect_name}"))?;
     match effect.custom_values.get(index) {
         Some(CustomValue::Choice(choice)) => u8::try_from(*choice).map_err(|_| {
             anyhow!(
@@ -420,8 +420,8 @@ fn option_choice(effect: &Effect, name: &str) -> Result<u8> {
 }
 
 fn option_text<'a>(effect: &'a Effect, name: &str) -> Result<&'a str> {
-    let index = option_index(effect, name)
-        .ok_or_else(|| anyhow!("effect '{}' has no '{name}' option", effect.init.name))?;
+    let effect_name = effect.init.name.as_str();
+    let index = option_index(effect, name).context(format!("cannot index Effect {effect_name}"))?;
     let CustomEffectConfig::CustomEffectString { options, .. } =
         &effect.init.custom_configs[index]
     else {
@@ -441,8 +441,8 @@ fn option_bool(effect: &Effect, name: &str, yes: &str) -> Result<bool> {
 }
 
 fn option_integer(effect: &Effect, name: &str) -> Result<u8> {
-    let index = option_index(effect, name)
-        .ok_or_else(|| anyhow!("effect '{}' has no '{name}' option", effect.init.name))?;
+    let effect_name = effect.init.name.as_str(); 
+    let index = option_index(effect, name).context(format!("cannot index Effect {effect_name}"))?;
     match effect.custom_values.get(index) {
         Some(CustomValue::Num(value)) => u8::try_from(*value).map_err(|_| {
             anyhow!(

@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -13,12 +13,8 @@ pub(in crate::render::stages::effect_stage) fn render_daddy_corruption(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let daddy_bulb = context
-        .load_asset("DaddyBulb")
-        .ok_or_else(|| anyhow!("DaddyBulb asset missing"))?;
-    let soft_brush = context
-        .load_asset("softBrush1")
-        .ok_or_else(|| anyhow!("softBrush1 asset missing"))?;
+    let daddy_bulb = context.assets.load_member("DaddyBulb");
+    let soft_brush = context.assets.load_member("softBrush1");
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let (dmin, dmax, dmax2): (i32, i32, i32) = match layer_mode {
         EffectLayerMode::All => (0, 29, 26),

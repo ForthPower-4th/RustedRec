@@ -1,10 +1,10 @@
 use crate::database::prop::{PropRenderTime, PropTypeInfo};
 use crate::database::prop_database::PropInit;
 use crate::image_util::ColorRGB;
-use crate::render::do_render::LevelOnRender;
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::{IVec2, Vec2};
+use crate::render::do_render::AssetStore;
 
 /// The minimal data a generated trash prop contributes to the prop pass.
 ///
@@ -62,7 +62,7 @@ pub(super) struct PropCtx<'a> {
     pub camera_tile_pos: IVec2,
     pub rope_state: &'a mut RopeState,
     /// Renderer owner used by prop renderers to retain on-demand assets.
-    pub level_on_render: &'a LevelOnRender<'a>,
+    pub assets: &'a AssetStore
 }
 
 /// A prop whose phase-dependent placement has already been resolved.

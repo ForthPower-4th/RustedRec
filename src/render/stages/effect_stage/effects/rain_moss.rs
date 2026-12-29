@@ -16,14 +16,13 @@ pub(in crate::render::stages::effect_stage) fn render_rain_moss(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             9.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let direction = Vec2::from_clockwise_degrees(rng.random(360) as f32);
                 let inner = rng.random(100);
                 let distance = rng.random(inner) as f32;
@@ -45,9 +44,7 @@ pub(in crate::render::stages::effect_stage) fn render_rain_moss(
                     r: frame * 25,
                     b: 25,
                 };
-                let source = level_on_render
-                    .load_member("rainMossGraf")
-                    .ok_or_else(|| anyhow::anyhow!("rainMossGraf asset missing"))?;
+                let source = assets.load_member("rainMossGraf");
                 frames.paint_layer_quad(
                     depth,
                     source.as_ref(),
@@ -57,9 +54,7 @@ pub(in crate::render::stages::effect_stage) fn render_rain_moss(
                 );
 
                 if gradient_layer < 2 {
-                    let gradient = level_on_render
-                        .load_member("softBrush1")
-                        .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?;
+                    let gradient = assets.load_member("softBrush1");
                     let second_direction =
                         Vec2::from_clockwise_degrees(rng.random(360) as f32);
                     let offset = second_direction * rng.random(6) as f32;

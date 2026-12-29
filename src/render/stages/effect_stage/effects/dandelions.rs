@@ -17,14 +17,14 @@ pub(in crate::render::stages::effect_stage) fn render_dandelions(
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
         let amount = context.rng.random(10) as f32;
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             amount,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let frame = rng.random(15);
                 let rect = LRect::from_point_offset(point, -6, -28, 6, 0);
                 let flip = rng.random(2) == 2;
@@ -35,9 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_dandelions(
                     b: 28,
                 };
                 let quad = flip.then(|| rect.vert_flip_quad());
-                let source = level_on_render
-                    .load_member("dandelionsGraf")
-                    .ok_or_else(|| anyhow::anyhow!("dandelionsGraf asset missing"))?;
+                let source = assets.load_member("dandelionsGraf");
                 if let Some(quad) = quad {
                     frames.paint_layer_quad(
                         depth,
@@ -47,9 +45,7 @@ pub(in crate::render::stages::effect_stage) fn render_dandelions(
                         Some(color),
                     );
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("dandelionsGrad")
-                            .ok_or_else(|| anyhow::anyhow!("dandelionsGrad asset missing"))?;
+                        let gradient = assets.load_member("dandelionsGrad");
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
                             depth,
@@ -63,9 +59,7 @@ pub(in crate::render::stages::effect_stage) fn render_dandelions(
                 } else {
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("dandelionsGrad")
-                            .ok_or_else(|| anyhow::anyhow!("dandelionsGrad asset missing"))?;
+                        let gradient = assets.load_member("dandelionsGrad");
                         copy_gradient_asset_rect(
                             frames,
                             gradient_layer,

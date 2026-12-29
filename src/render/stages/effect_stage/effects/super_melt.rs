@@ -15,9 +15,7 @@ pub(in crate::render::stages::effect_stage) fn render_super_melt(
 ) -> Result<()> {
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let grad_af = context.effect.affect_gradient_and_decals.unwrap_or(false);
-    let mask_asset = context
-        .load_asset("destructiveMeltMask")
-        .ok_or_else(|| anyhow::anyhow!("destructiveMeltMask asset missing"))?;
+    let mask_asset = context.assets.load_member("destructiveMeltMask");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

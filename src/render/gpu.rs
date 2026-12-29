@@ -34,10 +34,6 @@ pub(crate) fn prewarm_gpu_context() {
 
 /// Synchronously initialize the shared GPU context. Used by benchmarks so
 /// timings do not include one-time device initialization.
-pub(crate) fn warm_gpu_context() {
-    let _ = gpu_context();
-}
-
 pub(crate) fn gpu_context() -> Result<&'static GpuContext> {
     let cached =
         GPU_CONTEXT.get_or_init(|| GpuContext::new().map_err(|error| format!("{error:#}")));

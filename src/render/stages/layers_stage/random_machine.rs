@@ -22,7 +22,7 @@ pub(super) fn draw_group(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let width = level.get_width();
     let height = level.get_height();

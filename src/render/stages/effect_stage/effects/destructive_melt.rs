@@ -19,12 +19,8 @@ pub(in crate::render::stages::effect_stage) fn render_destructive_melt(
 ) -> Result<()> {
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let grad_af = context.effect.affect_gradient_and_decals.unwrap_or(false);
-    let mask_asset = context
-        .load_asset("destructiveMeltMask")
-        .ok_or_else(|| anyhow::anyhow!("destructiveMeltMask asset missing"))?;
-    let destroy_asset = context
-        .load_asset("destructiveMeltDestroy")
-        .ok_or_else(|| anyhow::anyhow!("destructiveMeltDestroy asset missing"))?;
+    let mask_asset = context.assets.load_member("destructiveMeltMask");
+    let destroy_asset = context.assets.load_member("destructiveMeltDestroy");
     let destroy_mask = Image1::silhouette32(destroy_asset.as_ref(), false);
     let white_destroy = Image8::filled(destroy_asset.width, destroy_asset.height, 255);
 

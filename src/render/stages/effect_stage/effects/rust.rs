@@ -15,9 +15,7 @@ pub(in crate::render::stages::effect_stage) fn render_rust(
 ) -> Result<()> {
     for_each_effect_tile(context, |context, world_tile, strength| {
         let rust_dot = Some(
-            context
-                .load_asset("rustDot")
-                .ok_or_else(|| anyhow::anyhow!("rustDot asset missing"))?,
+            context.assets.load_member("rustDot"),
         );
         let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
         let grad_af = context.effect.affect_gradient_and_decals.unwrap_or(false);

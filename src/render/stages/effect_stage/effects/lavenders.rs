@@ -16,14 +16,14 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             5.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let rnd = rng.random(3);
                 let rndsz = rng.random(20);
                 let rect =
@@ -35,9 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                     r: rnd * 8,
                     b: 107,
                 };
-                let source = level_on_render
-                    .load_member("lavendersGraf")
-                    .ok_or_else(|| anyhow::anyhow!("lavendersGraf asset missing"))?;
+                let source = assets.load_member("lavendersGraf");
                 if flip {
                     let quad = rect.vert_flip_quad();
                     frames.paint_layer_quad(
@@ -48,9 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                         Some(color),
                     );
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("lavendersGrad")
-                            .ok_or_else(|| anyhow::anyhow!("lavendersGrad asset missing"))?;
+                        let gradient = assets.load_member("lavendersGrad");
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
                             depth,
@@ -64,9 +60,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                 } else {
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("lavendersGrad")
-                            .ok_or_else(|| anyhow::anyhow!("lavendersGrad asset missing"))?;
+                        let gradient = assets.load_member("lavendersGrad");
                         copy_gradient_asset_rect(
                             frames,
                             gradient_layer,
@@ -79,9 +73,7 @@ pub(in crate::render::stages::effect_stage) fn render_lavenders(
                     }
                 }
 
-                let flowers = level_on_render
-                    .load_member("lavendersFlowers")
-                    .ok_or_else(|| anyhow::anyhow!("lavendersFlowers asset missing"))?;
+                let flowers = assets.load_member("lavendersFlowers");
                 let px = point.x.round() as i32;
                 let py = point.y.round() as i32;
                 for cal in 0..=2 {

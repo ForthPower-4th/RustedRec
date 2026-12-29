@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -18,21 +18,11 @@ pub(in crate::render::stages::effect_stage) fn render_hand_growers(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
 
-    let oglumpgraf = context
-        .load_asset("oglumpgraf")
-        .ok_or_else(|| anyhow!("oglumpgraf asset missing"))?;
-    let oglumpgrad = context
-        .load_asset("oglumpgrad")
-        .ok_or_else(|| anyhow!("oglumpgrad asset missing"))?;
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow!("blob asset missing"))?;
-    let soft_brush = context
-        .load_asset("softBrush1")
-        .ok_or_else(|| anyhow!("softBrush1 asset missing"))?;
-    let destroy = context
-        .load_asset("destructiveMeltDestroy")
-        .ok_or_else(|| anyhow!("destructiveMeltDestroy asset missing"))?;
+    let oglumpgraf = context.assets.load_member("oglumpgraf");
+    let oglumpgrad = context.assets.load_member("oglumpgrad");
+    let blob = context.assets.load_member("blob");
+    let soft_brush = context.assets.load_member("softBrush1");
+    let destroy = context.assets.load_member("destructiveMeltDestroy");
 
     let restrict_f = |value: f32, low: f32, high: f32| {
         if value < low {
@@ -76,7 +66,7 @@ pub(in crate::render::stages::effect_stage) fn render_hand_growers(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;

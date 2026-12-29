@@ -21,8 +21,8 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
         let effect = context.effect;
-        let level_on_render = context.level_on_render;
-        let level = context.level_on_render.level;
+        let _level_on_render = context.level;
+        let level = context.level;
         let width = level.get_width() as i32;
 
         for_each_standard_plant_point(
@@ -30,7 +30,7 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
             world_tile,
             strength,
             4.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let layer = depth / 10;
                 if (rng.random(300) as f32) > strength {
                     let mut leandir = 0.0f32;
@@ -87,8 +87,7 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
                         if ((leandir - 11.0) + rng.random(21) as f32) > 0.0 {
                             quad = flip_quad_h(quad);
                         }
-                        let source = level_on_render
-                            .load_member("FeatherPlantGraf")
+                        let source = assets.load_member_opt("FeatherPlantGraf")
                             .ok_or_else(|| {
                                 anyhow::anyhow!("FeatherPlantGraf asset missing")
                             })?;
@@ -100,8 +99,7 @@ pub(in crate::render::stages::effect_stage) fn render_feather_plants(
                             Some(color),
                         );
                         if gradient_layer < 2 {
-                            let gradient = level_on_render
-                                .load_member("FeatherPlantGrad")
+                            let gradient = assets.load_member_opt("FeatherPlantGrad")
                                 .ok_or_else(|| {
                                     anyhow::anyhow!("FeatherPlantGrad asset missing")
                                 })?;

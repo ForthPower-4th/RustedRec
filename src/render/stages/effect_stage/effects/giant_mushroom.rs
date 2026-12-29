@@ -30,7 +30,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
             EffectLayerMode::First => 0,
@@ -42,8 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
         let depth = layer * 10 + (rng.random(9) - 1) as usize;
         let frame = frame_order
             .get(list_pos)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("giant mushroom frame order exhausted"))?;
+            .copied().ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         if level.cell_geo(world_tile, layer) == GeoType::Air {
             let flip = rng.random(2) == 2;
@@ -56,10 +55,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
                 r: frame as i32 * 100 + 1,
                 b: 101,
             };
-            let source = tile_context
-                .level_on_render
-                .load_member("giantMushroomGraf")
-                .ok_or_else(|| anyhow::anyhow!("giantMushroomGraf asset missing"))?;
+            let source = tile_context.assets.load_member("giantMushroomGraf");
             if flip {
                 frames.paint_layer_quad(
                     depth,
@@ -73,10 +69,7 @@ pub(in crate::render::stages::effect_stage) fn render_giant_mushroom(
             }
 
             if gradient_layer < 2 {
-                let gradient = tile_context
-                    .level_on_render
-                    .load_member("giantMushroomGrad")
-                    .ok_or_else(|| anyhow::anyhow!("giantMushroomGrad asset missing"))?;
+                let gradient = tile_context.assets.load_member("giantMushroomGrad");
                 let gradient_point = depth_pnt(point, depth as i32 - 5);
                 let gradient_rect =
                     LRect::from_point_offset(gradient_point, -50, -80, 50, 20);

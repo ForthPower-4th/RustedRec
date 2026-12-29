@@ -1,13 +1,20 @@
 mod data_path;
 mod download;
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 use crate::database;
-use crate::diagnostics;
-use crate::render::do_render::render_all_cameras_from_data;
+use crate::render::do_render::render_levels;
+
+struct RenderInput {
+    path: PathBuf,
+    data: String,
+    lightmap: Option<PathBuf>,
+    stem: String,
+}
 
 #[derive(Debug, Parser)]
 #[command(
@@ -21,9 +28,9 @@ struct Cli {
     #[arg(long = "setdata", value_name = "DIR")]
     setdata: Option<PathBuf>,
 
-    /// Render a level with every camera.
-    #[arg(long = "render", value_name = "LEVEL")]
-    render: Option<PathBuf>,
+    /// Render one or more levels with every camera.
+    #[arg(long = "render", value_name = "LEVEL", num_args = 1..)]
+    render: Vec<PathBuf>,
 
     /// Download Drizzle data and Cast assets.
     #[arg(long = "downloaddata")]
@@ -32,29 +39,20 @@ struct Cli {
     /// Output directory for -render, or parent data directory for -downloaddata.
     #[arg(short = 'o', long = "output", value_name = "DIR")]
     output: Option<PathBuf>,
-
-    /// Dump development databases and exit.
-    #[arg(long, hide = true)]
-    diagnostics: bool,
 }
 
 pub fn run() -> Result<()> {
     let cli = Cli::parse_from(normalized_args());
-    let actions = [
-        cli.setdata.is_some(),
-        cli.render.is_some(),
-        cli.downloaddata,
-        cli.diagnostics,
-    ]
-    .into_iter()
-    .filter(|action| *action)
-    .count();
+    let actions = [cli.setdata.is_some(), !cli.render.is_empty(), cli.downloaddata]
+        .into_iter()
+        .filter(|action| *action)
+        .count();
     if actions == 0 {
         println!("No action specified. Use --help to see available commands.");
         return Ok(());
     }
     if actions > 1 {
-        bail!("only one of -setdata, -render, -downloaddata or --diagnostics may be used");
+        bail!("only one of -setdata, -render or -downloaddata may be used");
     }
 
     if let Some(parent) = cli.setdata {
@@ -85,51 +83,99 @@ pub fn run() -> Result<()> {
         return Ok(());
     }
 
-    if cli.diagnostics {
-        if cli.output.is_some() {
-            bail!("-o is not valid with --diagnostics");
-        }
-        let parent = resolve_or_remind()?;
-        configure_paths(&parent);
-        diagnostics::run()?;
-        return Ok(());
-    }
-
-    let level_path = cli.render.expect("action count checked");
+    let output_override = cli.output;
     let parent = resolve_or_remind()?;
     configure_paths(&parent);
 
-    let data = std::fs::read_to_string(&level_path)
-        .with_context(|| format!("failed to read {}", level_path.display()))?;
-    let lightmap_path = level_path.with_extension("png");
-    let lightmap = lightmap_path.exists().then_some(lightmap_path.as_path());
-    let stem = level_path
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .unwrap_or("render");
-    let (images, txt) = render_all_cameras_from_data(&data, lightmap, stem.to_owned())?;
-
-    let output_dir = match cli.output {
-        Some(path) => path,
-        None => level_path
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-            .unwrap_or_else(|| Path::new("../.."))
-            .to_path_buf(),
-    };
-    std::fs::create_dir_all(&output_dir)
-        .with_context(|| format!("failed to create {}", output_dir.display()))?;
-    for (index, image) in images.into_iter().enumerate() {
-        let path = output_dir.join(format!("{stem}_{}.png", index + 1));
-        image
-            .write_png(&path)
-            .with_context(|| format!("failed to write {}", path.display()))?;
-        println!("wrote {}", path.display());
+    let mut inputs = Vec::with_capacity(cli.render.len());
+    for level_path in cli.render {
+        let data = match std::fs::read_to_string(&level_path) {
+            Ok(data) => data,
+            Err(error) => {
+                eprintln!(
+                    "warning: failed to read level `{}`: {error}",
+                    level_path.display()
+                );
+                continue;
+            }
+        };
+        let lightmap_path = level_path.with_extension("png");
+        let lightmap = lightmap_path.exists().then_some(lightmap_path);
+        let stem = level_path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("render")
+            .to_owned();
+        inputs.push(RenderInput {
+            path: level_path,
+            data,
+            lightmap,
+            stem,
+        });
     }
-    let txt_path = output_dir.join(txt_file_name(&level_path, &output_dir, stem));
-    std::fs::write(&txt_path, txt)
-        .with_context(|| format!("failed to write {}", txt_path.display()))?;
-    println!("wrote {}", txt_path.display());
+
+    let output_dirs: Vec<PathBuf> = inputs
+        .iter()
+        .map(|input| match &output_override {
+            Some(path) => path.clone(),
+            None => input
+                .path
+                .parent()
+                .filter(|parent| !parent.as_os_str().is_empty())
+                .unwrap_or_else(|| Path::new("../.."))
+                .to_path_buf(),
+        })
+        .collect();
+
+    let mut seen_outputs = HashSet::new();
+    for (input, output_dir) in inputs.iter().zip(&output_dirs) {
+        if !seen_outputs.insert((output_dir.clone(), input.stem.clone())) {
+            bail!(
+                "multiple levels would write the same output files: {}",
+                output_dir
+                    .join(format!("{}_*.png", input.stem))
+                    .display()
+            );
+        }
+    }
+
+    let requests = inputs
+        .iter()
+        .map(|input| {
+            (
+                input.stem.clone(),
+                input.data.as_str(),
+                input.lightmap.as_deref(),
+            )
+        })
+        .collect();
+    let rendered = render_levels(requests)?;
+
+    for ((input, output_dir), result) in inputs.iter().zip(&output_dirs).zip(rendered) {
+        let (images, txt) = match result {
+            Ok(rendered) => rendered,
+            Err(error) => {
+                eprintln!(
+                    "warning: failed to load or render level `{}`: {error:#}",
+                    input.path.display()
+                );
+                continue;
+            }
+        };
+        std::fs::create_dir_all(output_dir)
+            .with_context(|| format!("failed to create {}", output_dir.display()))?;
+        for (index, image) in images.into_iter().enumerate() {
+            let path = output_dir.join(format!("{}_{}.png", input.stem, index + 1));
+            image
+                .write_png(&path)
+                .with_context(|| format!("failed to write {}", path.display()))?;
+            println!("wrote {}", path.display());
+        }
+        let txt_path = output_dir.join(txt_file_name(&input.path, output_dir, &input.stem));
+        std::fs::write(&txt_path, txt)
+            .with_context(|| format!("failed to write {}", txt_path.display()))?;
+        println!("wrote {}", txt_path.display());
+    }
     Ok(())
 }
 
@@ -210,5 +256,19 @@ mod tests {
         );
         let err = Cli::try_parse_from(args).unwrap_err();
         assert_eq!(err.kind(), clap::error::ErrorKind::DisplayHelp);
+    }
+
+    #[test]
+    fn render_accepts_multiple_levels() {
+        let args = normalize_args(
+            ["rusted_rec", "-render", "D:/a/One.txt", "D:/b/Two.txt"]
+                .into_iter()
+                .map(OsString::from),
+        );
+        let cli = Cli::try_parse_from(args).unwrap();
+        assert_eq!(
+            cli.render,
+            vec![PathBuf::from("D:/a/One.txt"), PathBuf::from("D:/b/Two.txt")]
+        );
     }
 }

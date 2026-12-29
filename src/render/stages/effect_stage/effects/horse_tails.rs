@@ -17,14 +17,14 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
         let amount = 1.0 + context.rng.random(3) as f32;
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             amount,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let arg = 3 + lingo_integer((20.0 * strength) * 0.01);
                 let rnd = rng.random(arg).clamp(1, 14);
                 let rect = LRect::from_point_offset(point, -10, -48, 10, 2);
@@ -35,9 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                     r: rnd * 20 + 1,
                     b: 50,
                 };
-                let source = level_on_render
-                    .load_member("HorseTailGraf")
-                    .ok_or_else(|| anyhow::anyhow!("HorseTailGraf asset missing"))?;
+                let source = assets.load_member("HorseTailGraf");
                 if flip {
                     let quad = rect.vert_flip_quad();
                     frames.paint_layer_quad(
@@ -48,9 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                         Some(color),
                     );
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("HorseTailGrad")
-                            .ok_or_else(|| anyhow::anyhow!("HorseTailGrad asset missing"))?;
+                        let gradient = assets.load_member("HorseTailGrad");
                         frames.paint_effect_color_quad(
                             gradient_layer == 0,
                             depth,
@@ -64,9 +60,7 @@ pub(in crate::render::stages::effect_stage) fn render_horse_tails(
                 } else {
                     frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
                     if gradient_layer < 2 {
-                        let gradient = level_on_render
-                            .load_member("HorseTailGrad")
-                            .ok_or_else(|| anyhow::anyhow!("HorseTailGrad asset missing"))?;
+                        let gradient = assets.load_member("HorseTailGrad");
                         copy_gradient_asset_rect(
                             frames,
                             gradient_layer,

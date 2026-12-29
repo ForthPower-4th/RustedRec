@@ -16,8 +16,8 @@ pub(in crate::render::stages::effect_stage) fn render_grass(
         let view_tile = context.view_tile(world_tile);
         let frames = &mut *context.frames;
         let rng = &mut *context.rng;
-        let level = context.level_on_render.level;
-        let level_on_render = context.level_on_render;
+        let level = context.level;
+        let _level_on_render = context.level;
         let solid_matrix = context.solid_matrix;
         let effect = context.effect;
 
@@ -25,14 +25,10 @@ pub(in crate::render::stages::effect_stage) fn render_grass(
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
         let layer_mode = effect.layer.unwrap_or(EffectLayerMode::All);
-        let source = level_on_render
-            .load_member("GrassGraf")
-            .ok_or_else(|| anyhow::anyhow!("GrassGraf asset missing"))?;
+        let source = context.assets.load_member("GrassGraf");
         let gradient = if gradient_layer < 2 {
             Some(
-                level_on_render
-                    .load_member("GrassGrad")
-                    .ok_or_else(|| anyhow::anyhow!("GrassGrad asset missing"))?,
+                context.assets.load_member("GrassGrad"),
             )
         } else {
             None

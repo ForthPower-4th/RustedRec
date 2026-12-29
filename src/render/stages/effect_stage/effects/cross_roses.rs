@@ -19,29 +19,19 @@ pub(in crate::render::stages::effect_stage) fn render_cross_roses(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
-    let cross_thorn = context
-        .load_asset("CrossRoseThornGraf")
-        .ok_or_else(|| anyhow::anyhow!("CrossRoseThornGraf asset missing"))?;
-    let cross_rose = context
-        .load_asset("CrossRoseGraf")
-        .ok_or_else(|| anyhow::anyhow!("CrossRoseGraf asset missing"))?;
+    let blob = context.assets.load_member("blob");
+    let cross_thorn = context.assets.load_member("CrossRoseThornGraf");
+    let cross_rose = context.assets.load_member("CrossRoseGraf");
     let cross_rose_gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("CrossRoseGrad")
-                .ok_or_else(|| anyhow::anyhow!("CrossRoseGrad asset missing"))?,
+            context.assets.load_member("CrossRoseGrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None
@@ -56,7 +46,7 @@ pub(in crate::render::stages::effect_stage) fn render_cross_roses(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let rng = &mut *context.rng;
 
         // renderEffects.ls dispatch: random(100) < strength and random(3) > 1.

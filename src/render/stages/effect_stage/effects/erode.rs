@@ -12,9 +12,7 @@ pub(in crate::render::stages::effect_stage) fn render_erode(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let rust_dot = context
-        .load_asset("rustDot")
-        .ok_or_else(|| anyhow::anyhow!("rustDot asset missing"))?;
+    let rust_dot = context.assets.load_member("rustDot");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

@@ -19,12 +19,8 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
     else {
         return Ok(());
     };
-    let Some(pixel) = ctx.level_on_render.load_member("pxl") else {
-        return Ok(());
-    };
-    let Some(leaf) = ctx.level_on_render.load_member("mosaicLeafGraf") else {
-        return Ok(());
-    };
+    let pixel = ctx.assets.load_member("pxl");
+    let leaf= ctx.assets.load_member("mosaicLeafGraf");
     let (effect_letter, leaf_color) = match effect_color {
         PropEffectColor::Color1 => (Some(true), ColorRGB::new(255, 0, 255)),
         PropEffectColor::Dead => (None, ColorRGB::new(0, 255, 0)),

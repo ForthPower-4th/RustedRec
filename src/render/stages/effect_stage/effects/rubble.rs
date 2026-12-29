@@ -13,14 +13,13 @@ pub(in crate::render::stages::effect_stage) fn render_rubble(
     _params: EffectParams,
 ) -> Result<()> {
     for_each_effect_tile(context, |context, world_tile, strength| {
-        let level_on_render = context.level_on_render;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             11.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let l = point.x.round() as i32 - 3 - rng.random(3);
                 let t = point.y.round() as i32 - 3 - rng.random(3);
                 let r = point.x.round() as i32 + 3 + rng.random(3);
@@ -34,9 +33,7 @@ pub(in crate::render::stages::effect_stage) fn render_rubble(
                     rng.random(360) as f32,
                 );
                 let variant = rng.random(4);
-                let source = level_on_render
-                    .load_member(&format!("rubbleGraf{variant}"))
-                    .ok_or_else(|| anyhow::anyhow!("rubbleGraf{variant} asset missing"))?;
+                let source = assets.load_member(&format!("rubbleGraf{variant}"));
                 let full = LRect {
                     l: 0,
                     t: 0,

@@ -11,9 +11,9 @@ use crate::geometry::{
 use super::structs::{PropCtx, PropDrawItem};
 
 struct FezArt {
-    leaf: Option<std::sync::Arc<ImageRGB>>,
-    gradient: Option<std::sync::Arc<ImageRGB>>,
-    lumpy: Option<std::sync::Arc<ImageRGB>>,
+    leaf: std::sync::Arc<ImageRGB>,
+    gradient: std::sync::Arc<ImageRGB>,
+    lumpy: std::sync::Arc<ImageRGB>,
 }
 
 pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()> {
@@ -39,9 +39,9 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
         PropEffectColor::Dead => None,
     };
     let art = FezArt {
-        leaf: ctx.level_on_render.load_member("fezTreeGraf"),
-        gradient: ctx.level_on_render.load_member("fezTreeGrad"),
-        lumpy: ctx.level_on_render.load_member("lumpyCircle"),
+        leaf: ctx.assets.load_member("fezTreeGraf"),
+        gradient: ctx.assets.load_member("fezTreeGrad"),
+        lumpy: ctx.assets.load_member("lumpyCircle"),
     };
     draw_fez_tree_at_position(
         ctx,
@@ -83,9 +83,7 @@ fn draw_leaf(
     x_rotation: i32,
     effect_layer: Option<bool>,
 ) {
-    let Some(leaf) = art.leaf.as_ref() else {
-        return;
-    };
+    let leaf = art.leaf.clone();
     let variant = ctx.rng.random(7) - 1;
     let draw_area = rotate_to_quad(
         point.x - 12.0,
@@ -107,11 +105,11 @@ fn draw_leaf(
     };
     ctx.frames
         .paint_layer_quad(layer, leaf.as_ref(), draw_area, img_area, Some(color));
-    if let (Some(gradient), Some(effect_a)) = (art.gradient.as_ref(), effect_layer) {
+    if let (gradient, Some(effect_a)) = (art.gradient.as_ref(), effect_layer) {
         ctx.frames.paint_effect_color_quad(
             effect_a,
             layer,
-            gradient.as_ref(),
+            gradient,
             draw_area,
             img_area,
             1.0,
@@ -129,9 +127,7 @@ fn draw_lumpy_sphere_at_point(
     depth_radius: f32,
     color: ColorRGB,
 ) {
-    let Some(lumpy) = art.lumpy.as_ref() else {
-        return;
-    };
+    let lumpy = art.lumpy.as_ref();
     let layer = layer.clamp(0, 29);
     if depth_radius == 0.0 {
         let quad = rotate_to_quad(
@@ -143,7 +139,7 @@ fn draw_lumpy_sphere_at_point(
         );
         ctx.frames.paint_layer_quad(
             layer,
-            lumpy.as_ref(),
+            lumpy,
             quad,
             LRect {
                 l: 0,
@@ -168,7 +164,7 @@ fn draw_lumpy_sphere_at_point(
         let current_layer = (layer - layer_offset).clamp(0, 29);
         ctx.frames.paint_layer_quad(
             current_layer,
-            lumpy.as_ref(),
+            lumpy,
             quad,
             LRect {
                 l: 0,

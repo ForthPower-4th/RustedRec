@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{LRect, Vec2, grid_pos, look_at_point, tile_center};
@@ -16,23 +16,17 @@ pub(in crate::render::stages::effect_stage) fn render_left_facing_kelp(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let source = context
-        .load_asset("sidekelpgraf")
-        .context("sidekelpgraf asset missing")?;
+    let source = context.assets.load_member("sidekelpgraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("sidekelpgrad")
-                .context("sidekelpgrad asset missing")?,
+            context.assets.load_member("sidekelpgrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .context("softBrush1 asset missing")?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None
@@ -41,7 +35,7 @@ pub(in crate::render::stages::effect_stage) fn render_left_facing_kelp(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
         let rng = &mut *context.rng;
 

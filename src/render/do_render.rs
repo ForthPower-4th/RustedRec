@@ -1,185 +1,160 @@
 
 mod assets_loader;
 pub(crate) use assets_loader::AssetStore;
-use crate::render::gpu::{prewarm_gpu_context, warm_gpu_context};
-use crate::render::stages::light_stage::LightStage;
+use crate::render::gpu::prewarm_gpu_context;
 use crate::render::stages::start_stage::StartStage;
 use rayon::prelude::*;
-use std::ops::Deref;
 use std::path::Path;
-use std::sync::Arc;
 
 use crate::database::drizzle_configs_loader::DRIZZLE_CONFIG;
-use crate::database::prop_database::PropInit;
 use crate::image_util::ImageRGB;
-use crate::level::{Level, load_level_from_lingo};
+use crate::level::{load_level_from_lingo, Level, LevelLoadResult};
 use crate::render::rng::Rng;
-use anyhow::{Context, Result, bail};
+use anyhow::{bail, Context, Result};
 
+/// Render every camera of every supplied level concurrently. The returned
+/// vector follows input level order; each entry contains that level's camera
+/// images and the level text from its first camera. A level that fails to load
+/// or render produces an `Err` in its input position; other levels still run.
+pub fn render_levels<'a>(
+    data: Vec<(String, &'a str, Option<&'a Path>)>,
+) -> Result<Vec<Result<(Vec<ImageRGB>, String)>>> {
+    let mut loaded: Vec<(usize, LevelLoadResult)> = Vec::new();
+    let mut outcomes: Vec<Option<Result<(Vec<ImageRGB>, String)>>> =
+        (0..data.len()).map(|_| None).collect();
 
-pub fn render_all_cameras_from_data(
-    data: &str,
-    lightmap_path: Option<&Path>,
-    level_name: String,
-) -> Result<(Vec<ImageRGB>, String)> {
-    let result = load_level_from_lingo(data, lightmap_path)?;
-    if result.level.has_sunlight {
+    for (input_index, (level_name, level_data, lightmap_path)) in
+        data.into_iter().enumerate()
+    {
+        match load_level_from_lingo(level_name, level_data, lightmap_path) {
+            Ok(level_result) => {
+                warn_unrecognized_assets(&level_result);
+                loaded.push((input_index, level_result));
+            }
+            Err(error) => {
+                outcomes[input_index] = Some(Err(error));
+            }
+        }
+    }
+
+    // Each level has its own strong asset cache, while every camera of that
+    // level shares the same cache handle.
+    let asset_stores: Vec<AssetStore> = (0..loaded.len()).map(|_| AssetStore::new()).collect();
+
+    let mut cameras = Vec::new();
+    for (loaded_index, (_, level_result)) in loaded.iter().enumerate() {
+        let camera_count = level_result.level.get_cameras().len();
+        for camera_index in 0..camera_count {
+            cameras.push((
+                loaded_index,
+                CameraOnRender::new(
+                    &level_result.level,
+                    camera_index,
+                    &asset_stores[loaded_index],
+                )?,
+            ));
+        }
+    }
+
+    if !cameras.is_empty() {
         prewarm_gpu_context();
     }
-    let template = LevelOnRender::new(&result.level, level_name)?;
-    let renderers: Vec<_> = (0..result.level.get_cameras().len())
-        .map(|_| template.fork_for_camera())
-        .collect();
-    let results: Vec<Result<(ImageRGB, String)>> = renderers
+
+    // `CameraOnRender` only holds shared references to the level and asset
+    // store. Every camera gets its own stages/rng/output buffers, so the jobs
+    // can run concurrently without cloning the level or the asset cache.
+    let results = cameras
         .into_par_iter()
-        .enumerate()
-        .map(|(camera_index, mut renderer)| {
-            let image = renderer.do_render_with_camera_index(camera_index)?;
-            Ok((image, renderer.txt))
+        .map(|(loaded_index, camera)| {
+            (
+                loaded_index,
+                camera
+                    .do_render()
+                    .map(|(image, txt)| (image, txt)),
+            )
         })
+        .collect::<Vec<_>>();
+
+    let mut per_level: Vec<Vec<Result<(ImageRGB, String)>>> = (0..loaded.len())
+        .map(|_| Vec::new())
         .collect();
+    for (loaded_index, result) in results {
+        per_level[loaded_index].push(result);
+    }
 
-    let mut images = Vec::with_capacity(results.len());
-    let mut txt = String::new();
-    for (index, result) in results.into_iter().enumerate() {
-        let (image, renderer_txt) = result?;
-        if index == 0 {
-            txt = renderer_txt;
+    for (loaded_index, (input_index, _)) in loaded.iter().enumerate() {
+        let camera_results = std::mem::take(&mut per_level[loaded_index]);
+        let outcome = camera_results.into_iter().collect::<Result<Vec<_>>>().map(
+            |camera_outputs| {
+                let mut images = Vec::with_capacity(camera_outputs.len());
+                let mut txt = String::new();
+                for (index, (image, camera_txt)) in camera_outputs.into_iter().enumerate() {
+                    if index == 0 {
+                        txt = camera_txt;
+                    }
+                    images.push(image);
+                }
+                (images, txt)
+            },
+        );
+        outcomes[*input_index] = Some(outcome);
+    }
+
+    Ok(outcomes
+        .into_iter()
+        .map(|outcome| outcome.expect("every input level has an outcome"))
+        .collect())
+}
+
+fn warn_unrecognized_assets(level: &LevelLoadResult) {
+    if !level.had_unrecognized_assets {
+        return;
+    }
+    eprintln!(
+        "warning: level `{}` contains unrecognized assets: materials={:?}, tiles={:?}, props={:?}, effects={:?}",
+        level.level.level_name,
+        level.unrecognized_materials,
+        level.unrecognized_tiles,
+        level.unrecognized_props,
+        level.unrecognized_effects,
+    );
+}
+
+struct CameraOnRender<'a> {
+    pub level_on_render: &'a Level,
+    pub camera_index: usize,
+    pub assets: &'a AssetStore,
+}
+
+impl<'a> CameraOnRender<'a> {
+    pub fn new(
+        level_on_render: &'a Level,
+        camera_index: usize,
+        assets: &'a AssetStore,
+    ) -> Result<Self> {
+        if !(0..level_on_render.get_cameras().len()).contains(&camera_index) {
+            bail!("camera_index out of range");
         }
-        images.push(image);
-    }
-    Ok((images, txt))
-}
-
-/// Development benchmark: prepare N cameras' post-prop stages, then run the
-/// production GPU light stage for all cameras concurrently.
-pub fn benchmark_light_cameras_from_data(
-    data: &str,
-    lightmap_path: Option<&Path>,
-    level_name: String,
-    camera_limit: Option<usize>,
-) -> Result<std::time::Duration> {
-    let result = load_level_from_lingo(data, lightmap_path)?;
-    let camera_count = result.level.get_cameras().len();
-    if camera_count == 0 {
-        bail!("level has no cameras");
-    }
-    let wanted = camera_limit.unwrap_or(camera_count).min(camera_count);
-    if wanted == 0 {
-        bail!("camera limit must be at least one");
-    }
-
-    let mut renderer = LevelOnRender::new(&result.level, level_name)?;
-    let mut stages = Vec::with_capacity(wanted);
-    for camera_index in 0..wanted {
-        stages.push(renderer.prepare_light_stage(camera_index)?);
-    }
-    let assets = renderer.asset_store.clone();
-    let _ = assets.load_member_opt("hiveGrassGraf");
-    let _ = assets.load_member_opt("hiveGrassGraf2");
-    if result.level.has_sunlight {
-        warm_gpu_context();
-    }
-
-    let start = std::time::Instant::now();
-    stages.into_par_iter().for_each(|stage| {
-        let mut assets = assets.clone();
-        let _ = stage.render_light(&result.level, &mut assets);
-    });
-    Ok(start.elapsed())
-}
-
-// A process of render_written_by_llm_and_i_will_rewrite_it.
-pub(crate) struct LevelOnRender<'a> {
-    pub(crate) level: &'a Level,
-    asset_store: AssetStore,
-    level_name: String,
-    pub(crate) txt: String,
-}
-impl Deref for LevelOnRender<'_> {
-    type Target = Level;
-
-    fn deref(&self) -> &Level {
-        self.level
-    }
-}
-
-impl<'a> LevelOnRender<'a> {
-    pub(crate) fn config_bool(&self, key: &str) -> bool {
-        DRIZZLE_CONFIG.bool_value(key).unwrap_or(false)
-    }
-
-    pub fn new(level: &'a Level, level_name: String) -> Result<Self> {
         Ok(Self {
-            level,
-            asset_store: AssetStore::new(),
-            level_name,
-            txt: String::new(),
+            level_on_render,
+            camera_index,
+            assets,
         })
     }
 
-    /// Run the common pre-light pipeline and stop at the `LightStage`.
-    fn prepare_light_stage(&mut self, camera_index: usize) -> Result<LightStage> {
+    pub fn do_render(&self) -> Result<(ImageRGB, String)> {
+        let level = self.level_on_render;
         let configs = &*DRIZZLE_CONFIG;
         let is_trash_and_pipes_solid = configs
             .bool_value("Trash and Small pipes non solid")
-            .context("cannot prepare light: editorConfig.txt missed 'Trash and Small pipes non solid' property")?;
+            .context(
+                "cannot initialize rendering: editorConfig.txt missed 'Trash and Small pipes non solid' property",
+            )?;
         let is_invisible_solid = configs
             .bool_value("Invisible material fix")
-            .context("cannot prepare light: editorConfig.txt missed 'Invisible material fix' property")?;
-        let material_fixes = configs.bool_value("Material fixes").unwrap_or(false);
-        let not_trash_prop_fix = configs.bool_value("notTrashProp fix").unwrap_or(false);
-
-        let mut rng = Rng::new();
-        rng.set_seed(self.level.tile_seed as u32);
-
-        let props_stage = StartStage::new(
-            self.level,
-            camera_index,
-            is_trash_and_pipes_solid,
-            is_invisible_solid,
-            material_fixes,
-            not_trash_prop_fix,
-        )?
-        .render_layers(self.level, &mut rng, &mut self.asset_store)?;
-        let effects_stage = props_stage.pre(self, &mut rng)?;
-        let effects_stage = effects_stage.render_effects(self, &mut rng)?;
-        effects_stage.post(self, &mut rng)
-    }
-
-    /// Share the preloaded/on-demand asset cache with another camera while
-    /// keeping its output text separate.
-    fn fork_for_camera(&self) -> Self {
-        Self {
-            level: self.level,
-            asset_store: self.asset_store.clone(),
-            level_name: self.level_name.clone(),
-            txt: String::new(),
-        }
-    }
-
-    /// Load a member image on demand. The per-level store keeps it alive for
-    /// the rest of this renderer.
-    pub(crate) fn load_member(&self, name: &str) -> Option<Arc<ImageRGB>> {
-        self.asset_store.load_member_opt(name)
-    }
-
-    /// Load a prop image through the prop-specific path rules and retain it
-    /// for this renderer. Props can live under `Props/` or have a custom
-    /// `Segment` filename, so they cannot be resolved by member name alone.
-    pub(crate) fn load_prop_asset(&self, prop: &PropInit) -> Option<Arc<ImageRGB>> {
-        self.asset_store.load_prop_asset(prop)
-    }
-
-
-    pub fn do_render_with_camera_index(&mut self, camera_index: usize) -> Result<ImageRGB> {
-        let configs = &*DRIZZLE_CONFIG;
-        let is_trash_and_pipes_solid = configs
-            .bool_value("Trash and Small pipes non solid")
-            .context("cannot initialize rendering: editorConfig.txt missed 'Trash and Small pipes non solid' property")?;
-        let is_invisible_solid = configs
-            .bool_value("Invisible material fix")
-            .context("cannot initialize rendering: editorConfig.txt missed 'Invisible material fix' property")?;
+            .context(
+                "cannot initialize rendering: editorConfig.txt missed 'Invisible material fix' property",
+            )?;
         let grime_active = configs.bool_value("Grime").unwrap_or(false);
         let grime_on_gradients = configs.bool_value("Grime on gradients").unwrap_or(false);
         let bkg_fix = configs
@@ -188,47 +163,43 @@ impl<'a> LevelOnRender<'a> {
         let material_fixes = configs.bool_value("Material fixes").unwrap_or(false);
         let not_trash_prop_fix = configs.bool_value("notTrashProp fix").unwrap_or(false);
         let mut rng = Rng::new();
-        rng.set_seed(self.level.tile_seed as u32);
+        rng.set_seed(level.tile_seed as u32);
 
         // Set RUSTEDREC_PROFILE=1 to print per-stage timings to stderr.
-        let profile = std::env::var_os("RUSTEDREC_PROFILE").is_some();
-        let mut mark = std::time::Instant::now();
-        let mut lap = |name: &str| {
-            if profile {
-                eprintln!("{name}: {:?}", mark.elapsed());
-            }
-            mark = std::time::Instant::now();
-        };
+        // let profile = std::env::var_os("RUSTEDREC_PROFILE").is_some();
+        // let mut mark = std::time::Instant::now();
+        // let mut lap = |name: &str| {
+        //     if profile {
+        //         eprintln!("{name}: {:?}", mark.elapsed());
+        //     }
+        //     mark = std::time::Instant::now();
+        // };
+        let level_name = &level.level_name;
+        let assets = self.assets;
 
-        let props_stage = StartStage::new(
-            self.level,
-            camera_index,
+        let light_stage = StartStage::new(
+            level,
+            self.camera_index,
             is_trash_and_pipes_solid,
             is_invisible_solid,
             material_fixes,
             not_trash_prop_fix,
         )?
-        .render_layers(self.level, &mut rng, &mut self.asset_store)?;
-        lap("layers");
-        let effects_stage = props_stage.pre(self, &mut rng)?;
-        lap("pre");
-        let level = self.level;
-        let level_name = self.level_name.clone();
-        let skip_light = !level.has_sunlight;
-        let mut assets = self.asset_store.clone();
-        let finalize_stage = effects_stage.render_to_finalize(
-            self,
-            &mut rng,
-            &mut assets,
-            skip_light,
-        )?;
-        lap("light");
-        let colors_stage = finalize_stage.finalize(level, &mut self.asset_store);
-        lap("finalize");
-        let colors_stage = colors_stage.render_colors(grime_active, grime_on_gradients, bkg_fix);
-        lap("colors");
-        let image = colors_stage.into_image_with_text(level, &level_name, &mut self.txt);
-        Ok(image)
-    }
+        .render_layers(level, &mut rng, assets)?
+        .render_pre_props(level, &mut rng, assets)?
+        .render_effect(level, &mut rng, assets)?
+        .render_post_prop(level, &mut rng, assets)?;
 
+        let finalize_stage = if level.has_sunlight {
+            light_stage.render_light(level, assets)?
+        } else {
+            light_stage.skip_light(level, assets)?
+        };
+
+        let (image, txt) = finalize_stage
+            .finalize(level, assets)
+            .render_colors(grime_active, grime_on_gradients, bkg_fix)
+            .into_image_with_text(level, level_name);
+        Ok((image, txt))
+    }
 }

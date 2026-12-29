@@ -40,7 +40,7 @@ pub(super) fn draw(
     items: &[super::DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore,
+    assets: &AssetStore,
 ) -> Result<()> {
     let mut anchors: Vec<UVec2> = Vec::new();
     let mut tls_block: HashSet<UVec2> = HashSet::new();

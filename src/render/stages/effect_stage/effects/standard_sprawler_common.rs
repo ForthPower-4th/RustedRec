@@ -1,6 +1,6 @@
 //! Shared 3D sprawler helpers (populated while porting the sprawler family).
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -386,70 +386,53 @@ pub(super) fn render_sprawler(
     let inverse = kind.inverse();
     let head_lamp_like = kind.head_lamp_like();
 
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow!("blob asset missing"))?;
+    let blob = context.assets.load_member("blob");
     let blob_rect = blob.rect();
-    let brush = context
-        .load_asset("softBrush1")
-        .ok_or_else(|| anyhow!("softBrush1 asset missing"))?;
+    let brush = context.assets.load_member("softBrush1");
     let brush_rect = brush.rect();
-    let scratch_dims = context
-        .load_asset("softBrush2")
+    let scratch_dims = context.assets.load_member_opt("softBrush2")
         .map(|image| (image.width, image.height))
         .unwrap_or((brush.width, brush.height));
     let mut softbrush2 = ImageRGB::filled(scratch_dims.0, scratch_dims.1, ColorRGB::WHITE);
 
     let feather_gradient = if kind.is_feather() && gradient_layer < 2 {
         Some(
-            context
-                .load_asset("featherFernGradient")
-                .ok_or_else(|| anyhow!("featherFernGradient asset missing"))?,
+            context.assets.load_member("featherFernGradient"),
         )
     } else {
         None
     };
     let fungus_tops = if kind.fungus_like() {
         Some(
-            context
-                .load_asset("fungusTreeTops")
-                .ok_or_else(|| anyhow!("fungusTreeTops asset missing"))?,
+            context.assets.load_member("fungusTreeTops"),
         )
     } else {
         None
     };
     let lamp_r = if head_lamp_like {
         Some(
-            context
-                .load_asset("HeadLampGrafR")
-                .ok_or_else(|| anyhow!("HeadLampGrafR asset missing"))?,
+            context.assets.load_member("HeadLampGrafR"),
         )
     } else {
         None
     };
     let lamp_l = if head_lamp_like {
         Some(
-            context
-                .load_asset("HeadLampGrafL")
-                .ok_or_else(|| anyhow!("HeadLampGrafL asset missing"))?,
+            context.assets.load_member("HeadLampGrafL"),
         )
     } else {
         None
     };
     let lamp_fruit = if head_lamp_like {
         Some(
-            context
-                .load_asset("HeadLampFruitGraf")
-                .ok_or_else(|| anyhow!("HeadLampFruitGraf asset missing"))?,
+            context.assets.load_member("HeadLampFruitGraf"),
         )
     } else {
         None
     };
     let lamp_gradient = if head_lamp_like && gradient_layer < 2 {
         Some(
-            context
-                .load_asset("HeadLampGrad")
-                .ok_or_else(|| anyhow!("HeadLampGrad asset missing"))?,
+            context.assets.load_member("HeadLampGrad"),
         )
     } else {
         None

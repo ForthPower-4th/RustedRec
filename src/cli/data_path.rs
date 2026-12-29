@@ -17,9 +17,6 @@ pub fn exe_dir() -> Result<PathBuf> {
         .ok_or_else(|| anyhow::anyhow!("executable has no parent directory"))
 }
 
-pub fn read_path_txt() -> Result<Option<PathBuf>> {
-    read_path_txt_from(&exe_dir()?)
-}
 
 pub fn read_path_txt_from(exe_dir: &Path) -> Result<Option<PathBuf>> {
     let file = exe_dir.join(PATH_FILE_NAME);

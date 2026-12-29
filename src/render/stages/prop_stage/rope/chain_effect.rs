@@ -31,7 +31,7 @@ pub(super) fn draw(
         num_segments = 2;
     }
 
-    let Some(image) = ctx.level_on_render.load_member(graphic) else {
+    let Some(image) = ctx.assets.load_member_opt(graphic) else {
         return Ok(());
     };
     let camera = geometry::tile_origin(ctx.camera_tile_pos);

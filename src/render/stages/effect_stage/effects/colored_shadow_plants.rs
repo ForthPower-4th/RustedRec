@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -30,12 +30,8 @@ pub(in crate::render::stages::effect_stage) fn render_colored_shadow_plants(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow!("pxl asset missing"))?;
-    let pxl_dr200 = context
-        .load_asset("pxlDR200")
-        .ok_or_else(|| anyhow!("pxlDR200 asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
+    let pxl_dr200 = context.assets.load_member("pxlDR200");
 
     // Inlined `coloredSporeGrower` from LBEffects.ls; the module is limited to
     // one function, so this stays a closure.
@@ -79,7 +75,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_shadow_plants(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let effect = tile_context.effect;
         let frames = &mut *tile_context.frames;

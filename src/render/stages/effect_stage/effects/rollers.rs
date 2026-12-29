@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -21,12 +21,8 @@ pub(in crate::render::stages::effect_stage) fn render_rollers(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
 
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow!("pxl asset missing"))?;
-    let rust_dot = context
-        .load_asset("rustDot")
-        .ok_or_else(|| anyhow!("rustDot asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
+    let rust_dot = context.assets.load_member("rustDot");
 
     enum Queued {
         Rail {
@@ -86,7 +82,7 @@ pub(in crate::render::stages::effect_stage) fn render_rollers(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;

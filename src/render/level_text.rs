@@ -133,8 +133,7 @@ fn lingo_decimal(value: f64) -> String {
 }
 
 /// Build the Drizzle text representation produced by `newMakeLevel`.
-pub(crate) fn build_level_text_into(level: &Level, level_name: &str, out: &mut String) {
-    out.clear();
+pub(crate) fn build_level_text_into(level: &Level, level_name: &str) -> String{
 
     let width = level.get_width();
     let height = level.get_height();
@@ -144,18 +143,18 @@ pub(crate) fn build_level_text_into(level: &Level, level_name: &str, out: &mut S
     let play_y1 = height.saturating_sub(level.buffer_tiles_bottom);
     let play_width = play_x1.saturating_sub(play_x0);
     let play_height = play_y1.saturating_sub(play_y0);
-
-    out.push_str(level_name);
-    out.push_str("\r\n");
-    out.push_str(&format!("{play_width}*{play_height}"));
+    let mut result = String::new();
+    result.push_str(level_name);
+    result.push_str("\r\n");
+    result.push_str(&format!("{play_width}*{play_height}"));
     if let Some(water) = &level.has_water {
-        out.push_str(&format!(
+        result.push_str(&format!(
             "|{}|{}",
             water.water_level,
             usize::from(water.is_water_in_front)
         ));
     }
-    out.push_str("\r\n");
+    result.push_str("\r\n");
 
     // Lingo/LingoNumber arithmetic is double precision. Computing this in
     // f64 also preserves the sign of tiny values around 90-degree multiples.
@@ -164,7 +163,7 @@ pub(crate) fn build_level_text_into(level: &Level, level_name: &str, out: &mut S
     let light_rad = -2.0 * PI * ((light_deg + 90.0) / 360.0);
     let light_x = -light_rad.cos() * light_fac;
     let light_y = light_rad.sin() * light_fac;
-    out.push_str(&format!(
+    result.push_str(&format!(
         "{}*{}|0|0\r\n",
         lingo_decimal(light_x),
         lingo_decimal(light_y)
@@ -173,36 +172,36 @@ pub(crate) fn build_level_text_into(level: &Level, level_name: &str, out: &mut S
     let cameras = level.get_cameras();
     for (index, camera) in cameras.iter().enumerate() {
         if index > 0 {
-            out.push('|');
+            result.push('|');
         }
         let x = (camera.position.x * 20.0).round() as i64
             - (level.buffer_tiles_left as i64) * 20;
         let y = (camera.position.y * 20.0).round() as i64
             - (level.buffer_tiles_top as i64) * 20;
-        out.push_str(&format!("{x},{y}"));
+        result.push_str(&format!("{x},{y}"));
     }
-    out.push_str("\r\n");
+    result.push_str("\r\n");
 
-    out.push_str(if level.default_medium {
+    result.push_str(if level.default_medium {
         "Border: Solid"
     } else {
         "Border: Passable"
     });
-    out.push_str("\r\n");
+    result.push_str("\r\n");
 
     for x in play_x0..play_x1 {
         for y in play_y0..play_y1 {
             let cell = level.get_level_cell(0, x, y);
             let bits = cell.level_object.bits();
             if has_flag(bits, 9) {
-                out.push_str(&format!(
+                result.push_str(&format!(
                     "0,{},{}|",
                     x - play_x0 + 1,
                     y - play_y0 + 1
                 ));
             }
             if has_flag(bits, 10) {
-                out.push_str(&format!(
+                result.push_str(&format!(
                     "1,{},{}|",
                     x - play_x0 + 1,
                     y - play_y0 + 1
@@ -210,32 +209,33 @@ pub(crate) fn build_level_text_into(level: &Level, level_name: &str, out: &mut S
             }
         }
     }
-    out.push_str("\r\n\r\n\r\n\r\n");
-    out.push_str("0\r\n\r\n");
+    result.push_str("\r\n\r\n\r\n\r\n");
+    result.push_str("0\r\n\r\n");
 
     for x in play_x0..play_x1 {
         for y in play_y0..play_y1 {
             let cell = play_cell(level, x, y);
-            out.push_str(&map_token(level, x, y, &cell));
+            result.push_str(&map_token(level, x, y, &cell));
         }
     }
-    out.push_str("\r\n");
+    result.push_str("\r\n");
 
-    out.push_str("camera angles:");
+    result.push_str("camera angles:");
     for (index, camera) in cameras.iter().enumerate() {
         if index > 0 {
-            out.push('|');
+            result.push('|');
         }
         for corner in 0..4 {
             if corner > 0 {
-                out.push(';');
+                result.push(';');
             }
-            out.push_str(&lingo_number(camera.corner_angles_degrees[corner]));
-            out.push(',');
-            out.push_str(&lingo_number(camera.corner_offset_exact[corner]));
+            result.push_str(&lingo_number(camera.corner_angles_degrees[corner]));
+            result.push(',');
+            result.push_str(&lingo_number(camera.corner_offset_exact[corner]));
         }
     }
-    out.push_str("\r\n");
+    result.push_str("\r\n");
+    result
 }
 
 #[cfg(test)]

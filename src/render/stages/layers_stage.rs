@@ -106,7 +106,7 @@ impl LayersStage {
         &self,
         level: &Level,
         rng: &mut Rng,
-        assets: &mut AssetStore,
+        assets: &AssetStore,
     ) -> Result<(LayerFrames, Vec<GeneratedProp>)> {
         let width = RENDER_COLS * TILE_SIZE;
         let height = RENDER_ROWS * TILE_SIZE;
@@ -434,7 +434,7 @@ impl LayersStage {
         self,
         level: &Level,
         rng: &mut Rng,
-        assets: &mut AssetStore,
+        assets: &AssetStore,
     ) -> Result<PropsPreStage> {
         let (layers, generated_props) = self.gen_layers(level, rng, assets)?;
         Ok(PropsPreStage {
@@ -457,7 +457,7 @@ fn draw_tile_image(
     layer: usize,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore,
+    assets: &AssetStore,
     depth_offset: i32,
 ) -> Result<()> {
     let Some(tile) = item.tile else {

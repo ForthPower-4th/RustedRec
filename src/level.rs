@@ -295,7 +295,7 @@ impl Effect {
         matrix.fill(init.fill_with);
         Self {
             init,
-            layer: init.layer_settings.as_ref().map(|a| a.default),
+            layer: init.layer_settings,
             plant_color: init.default_plant_color,
             affect_gradient_and_decals: init.decal_affect_default,
             require_in_bounds: init
@@ -313,6 +313,7 @@ pub(crate) struct WaterInfo {
     pub(crate) is_water_in_front: bool,
 }
 pub(crate) struct Level {
+    pub level_name: String,
     // public static readonly LevelObject[] ShortcutObjects has been moved into LevelObject enum
     pub layers: Box<[LevelCell]>, // three-dimensional array
     width: usize,
@@ -409,6 +410,7 @@ pub struct LevelLoadResult {
 
 /// Rained VanillaFileFormat.cs LoadRaw(L127 - 1331)
 pub fn load_level_from_lingo(
+    level_name: String,
     level_data: &str,
     lightmap_path: Option<&Path>,
 ) -> Result<LevelLoadResult> {
@@ -1226,6 +1228,7 @@ pub fn load_level_from_lingo(
     }
 
     let level = Level {
+        level_name,
         layers: layers.into_boxed_slice(),
         width,
         height,
@@ -1263,183 +1266,6 @@ pub fn load_level_from_lingo(
         unrecognized_effects: unknown_effects,
     })
 }
-
-/// Loads every level under `WORLD_LEVELS_DIR`, writing the report to
-/// `WORLD_LEVELS_REPORT` and printing it. Used by the ignored test and the
-/// diagnostic binary.
-pub fn load_all_world_levels_report() {
-    use std::io::Write;
-    use std::path::{Path, PathBuf};
-
-    fn collect_txt(dir: &Path, out: &mut Vec<PathBuf>) {
-        for entry in std::fs::read_dir(dir).expect("failed to read directory") {
-            let entry = entry.expect("failed to read directory entry");
-            let path = entry.path();
-            if path.is_dir() {
-                collect_txt(&path, out);
-            } else if path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.ends_with(".txt"))
-            {
-                out.push(path);
-            }
-        }
-    }
-
-    fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
-        payload
-            .downcast_ref::<&str>()
-            .map(|message| (*message).to_owned())
-            .or_else(|| payload.downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "panic".to_owned())
-    }
-
-    // Defaults to the data folder relative to the crate root, so no env var is
-    // needed when running from the repo. `WORLD_LEVELS_DIR` overrides it.
-    let root = match std::env::var("WORLD_LEVELS_DIR") {
-        Ok(dir) => PathBuf::from(dir),
-        Err(_) => PathBuf::from("target/debug/data/LevelEditorProjects/World"),
-    };
-    assert!(
-        root.is_dir(),
-        "world levels directory not found: {} (set WORLD_LEVELS_DIR)",
-        root.display()
-    );
-    let report_path = std::env::var("WORLD_LEVELS_REPORT")
-        .unwrap_or_else(|_| "world_levels_report.txt".to_owned());
-    let mut report = std::io::BufWriter::new(
-        std::fs::File::create(&report_path).expect("failed to create report file"),
-    );
-
-    // Each top-level folder under World is a region (AR Save Rooms, etc.).
-    let mut regions: Vec<(String, Vec<PathBuf>)> = Vec::new();
-    let mut root_files = Vec::new();
-    for entry in std::fs::read_dir(&root).expect("failed to read world directory") {
-        let entry = entry.expect("failed to read world directory entry");
-        let path = entry.path();
-        if path.is_dir() {
-            let mut files = Vec::new();
-            collect_txt(&path, &mut files);
-            files.sort();
-            regions.push((entry.file_name().to_string_lossy().into_owned(), files));
-        } else if path
-            .file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.ends_with(".txt"))
-        {
-            root_files.push(path);
-        }
-    }
-    regions.sort_by(|left, right| left.0.cmp(&right.0));
-    if !root_files.is_empty() {
-        root_files.sort();
-        regions.insert(0, ("(root)".to_owned(), root_files));
-    }
-
-    // Silence the default panic hook so caught panics do not flood stderr.
-    let previous_hook = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
-
-    let mut total_rooms = 0usize;
-    let mut total_failed = 0usize;
-    for (region, files) in &regions {
-        let mut region_failed = 0usize;
-        for path in files {
-            total_rooms += 1;
-            let relative = path.strip_prefix(&root).unwrap_or(path);
-            let (line, extra) = match std::fs::read_to_string(path) {
-                Err(err) => {
-                    region_failed += 1;
-                    (
-                        format!("FAIL {}\tread error: {err}", relative.display()),
-                        Vec::new(),
-                    )
-                }
-                Ok(data) => {
-                    let lightmap_file = path.with_extension("png");
-                    let lightmap_path = lightmap_file.exists().then_some(lightmap_file.as_path());
-                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                        load_level_from_lingo(&data, lightmap_path)
-                    }));
-                    match outcome {
-                        Ok(Ok(result)) => {
-                            let extra = result
-                                .unrecognized_effects
-                                .iter()
-                                .map(|name| {
-                                    format!(
-                                        "WARN {}\tUnrecognized effect '{name}'",
-                                        relative.display()
-                                    )
-                                })
-                                .chain(result.unrecognized_tiles.iter().map(|name| {
-                                    format!(
-                                        "WARN {}\tUnrecognized tile '{name}'",
-                                        relative.display()
-                                    )
-                                }))
-                                .chain(result.unrecognized_props.iter().map(|name| {
-                                    format!(
-                                        "WARN {}\tUnrecognized prop '{name}'",
-                                        relative.display()
-                                    )
-                                }))
-                                .collect();
-                            (format!("OK   {}", relative.display()), extra)
-                        }
-                        Ok(Err(err)) => {
-                            region_failed += 1;
-                            (format!("FAIL {}\t{err:#}", relative.display()), Vec::new())
-                        }
-                        Err(payload) => {
-                            region_failed += 1;
-                            (
-                                format!(
-                                    "FAIL {}\tpanic: {}",
-                                    relative.display(),
-                                    panic_message(&payload)
-                                ),
-                                Vec::new(),
-                            )
-                        }
-                    }
-                }
-            };
-            println!("{line}");
-            writeln!(report, "{line}").expect("failed to write report");
-            for extra_line in extra {
-                println!("{extra_line}");
-                writeln!(report, "{extra_line}").expect("failed to write report");
-            }
-        }
-
-        total_failed += region_failed;
-        let marker = format!(
-            "=== region '{region}' done: {} room(s), {region_failed} failed ===",
-            files.len()
-        );
-        println!("{marker}");
-        writeln!(report, "{marker}").expect("failed to write report");
-        report.flush().expect("failed to flush report");
-    }
-
-    std::panic::set_hook(previous_hook);
-
-    let summary = format!(
-        "=== TOTAL: {total_rooms} room(s), {} ok, {total_failed} failed; report: {report_path} ===",
-        total_rooms - total_failed
-    );
-    println!("{summary}");
-    writeln!(report, "{summary}").expect("failed to write report");
-    report.flush().expect("failed to flush report");
-
-    assert_eq!(
-        total_failed, 0,
-        "{total_failed} room(s) failed to load; see {report_path}"
-    );
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1458,7 +1284,7 @@ mod tests {
             "[#waterLevel: 9, #waterInFront: 1]\n",
         );
 
-        let result = load_level_from_lingo(data, None).expect("level should load");
+        let result = load_level_from_lingo( "test".to_owned(), data, None).expect("level should load");
         let level = &result.level;
         assert_eq!(level.width, 2);
         assert_eq!(level.height, 1);
@@ -1510,7 +1336,7 @@ mod tests {
             "[#props: [[-10, \"Fez Tree\", point(1, 1), [point(20, 20), point(116, 20), point(116, 116), point(20, 116)], [#settings: [#renderorder: 0, #seed: 1, #renderTime: 0, #leafDensity: 0.5, #effectColor: 1], #treeParameters: [#trunkPos: point(100, 200), #trunkAngle: 45, #leafPos: point(120, 220), #leafSize: point(80, 80), #leafAngle: 10]]]]]\n",
         );
 
-        let result = load_level_from_lingo(data, None).expect("level should load");
+        let result = load_level_from_lingo("test".to_owned(), data, None).expect("level should load");
         let prop = result.level.props.first().expect("fez tree prop");
         let Some(PropTypeInfo::PropFezTree {
             trunk_position,
@@ -1533,11 +1359,4 @@ mod tests {
         assert_eq!(*effect_color, PropEffectColor::Color1);
     }
 
-    /// Run with:
-    /// `WORLD_LEVELS_DIR=<...>/LevelEditorProjects/World WORLD_LEVELS_REPORT=<...>/report.txt cargo test loads_all_world_levels -- --ignored --nocapture`
-    #[test]
-    #[ignore = "requires WORLD_LEVELS_DIR pointing at LevelEditorProjects/World"]
-    fn loads_all_world_levels() {
-        super::load_all_world_levels_report();
-    }
 }

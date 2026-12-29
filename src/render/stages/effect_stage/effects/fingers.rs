@@ -26,14 +26,10 @@ pub(in crate::render::stages::effect_stage) fn render_fingers(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
+    let blob = context.assets.load_member("blob");
     let soft_brush = if plant_color != PlantColor::Dead {
         Some(
-            context
-                .load_asset("softBrush1")
-                .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None

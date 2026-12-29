@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{
@@ -31,9 +31,7 @@ pub(in crate::render::stages::effect_stage) fn render_meat_blobs(
     };
     let layer_mode = context.effect.layer;
     let green = ColorRGB::new(0, 255, 0);
-    let lumpy = context
-        .load_asset("lumpyCircle")
-        .ok_or_else(|| anyhow!("lumpyCircle asset missing"))?;
+    let lumpy = context.assets.load_member("lumpyCircle");
 
     let random_range = |rng: &mut Rng, minimum: f32, maximum: f32| -> f32 {
         let low = minimum.min(maximum);

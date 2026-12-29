@@ -16,7 +16,7 @@ pub(in crate::render::stages::effect_stage) fn render_restore_as_scaffolding(
 
     for_each_effect_tile(context, |tile_context, world_tile, _strength| {
         let view_tile = tile_context.view_tile(world_tile);
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let effect = tile_context.effect;
         let frames = &mut *tile_context.frames;
 

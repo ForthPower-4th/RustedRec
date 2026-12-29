@@ -20,14 +20,14 @@ pub(in crate::render::stages::effect_stage) fn render_colored_rubble(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let color = effect_color.rgb();
         let gradient_layer = effect_color.gradient_layer();
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             11.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let base = LRect::from_point_offset(point, -3, -3, 3, 3);
                 let rect = LRect {
                     l: base.l - rng.random(3),
@@ -43,9 +43,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_rubble(
                     rng.random(360) as f32,
                 );
                 let variant = rng.random(4);
-                let source = level_on_render
-                    .load_member(&format!("rubbleGraf{variant}"))
-                    .ok_or_else(|| anyhow::anyhow!("rubbleGraf{variant} asset missing"))?;
+                let source = assets.load_member(&format!("rubbleGraf{variant}"));
                 let full = source.rect();
                 for rep in 1..=4 {
                     let target_depth = depth + (rep - 1);

@@ -29,7 +29,7 @@ pub(super) fn draw_tile_at(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     draw_tile_at_inner(frames, None, level, layer, camera_tile_pos, pos, tile, rng, assets)
 }
@@ -43,7 +43,7 @@ pub(super) fn draw_tile_at_front(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     draw_tile_at_inner(
         frames,
@@ -66,7 +66,7 @@ fn draw_tile_at_inner(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let q = pos.x - camera_tile_pos.x;
     let c = pos.y - camera_tile_pos.y;
@@ -140,7 +140,7 @@ fn attempt_draw_temple_stone(
     positions: &mut Vec<IVec2>,
     corners: &mut [Vec<IVec2>; 4],
     rng: &mut Rng,
-    assets : &mut AssetStore
+    assets : &AssetStore
 ) -> Result<()> {
     const OCCUPY: [(i32, i32); 8] = [
         (-1, 0),
@@ -177,7 +177,7 @@ fn stone_pass(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let missing = category("LB Missing Stone");
     if material_fixes {
@@ -292,7 +292,7 @@ fn temple_stone(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category("Temple Stone") else {
         return Ok(());
@@ -449,7 +449,7 @@ fn geometry_tiles(
     require_material_fixes: bool,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category(category_name) else {
         return Ok(());
@@ -488,7 +488,7 @@ fn missing_geometry_tiles(
     camera_tile_pos: IVec2,
     category_name: &str,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let Some(tile_category) = category(category_name) else {
         return Ok(());
@@ -520,7 +520,7 @@ fn bricks_3d(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     geometry_tiles(
         frames,
@@ -542,7 +542,7 @@ fn mosaic_4(
     items: &[DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     geometry_tiles(
         frames,
@@ -564,7 +564,7 @@ fn dune_sand(
     items: &[DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut tiles: Vec<&'static Tile> = Vec::new();
     for tile_category in database::tile_database().categories() {
@@ -608,7 +608,7 @@ pub(super) fn draw(
     camera_tile_pos: IVec2,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     if material.eq_ignore_ascii_case("Tiled Stone")
         || material.eq_ignore_ascii_case("Chaotic Stone")

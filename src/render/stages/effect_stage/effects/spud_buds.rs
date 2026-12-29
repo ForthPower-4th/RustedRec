@@ -35,26 +35,18 @@ pub(in crate::render::stages::effect_stage) fn render_spud_buds(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
-    let frond = context
-        .load_asset("SpudBudFrondGraf")
-        .ok_or_else(|| anyhow::anyhow!("SpudBudFrondGraf asset missing"))?;
+    let blob = context.assets.load_member("blob");
+    let frond = context.assets.load_member("SpudBudFrondGraf");
     let frond_gradient = if frond_gradient_layer < 2 {
         Some(
-            context
-                .load_asset("SpudBudFrondGrad")
-                .ok_or_else(|| anyhow::anyhow!("SpudBudFrondGrad asset missing"))?,
+            context.assets.load_member("SpudBudFrondGrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None
@@ -69,7 +61,7 @@ pub(in crate::render::stages::effect_stage) fn render_spud_buds(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let rng = &mut *context.rng;
 
         // renderEffects.ls dispatch: random(100) < strength and random(3) > 1.

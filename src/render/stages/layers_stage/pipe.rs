@@ -20,7 +20,7 @@ pub(super) fn draw_pipe_type_tile(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,

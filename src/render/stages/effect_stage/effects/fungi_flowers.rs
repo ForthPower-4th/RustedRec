@@ -28,10 +28,10 @@ pub(in crate::render::stages::effect_stage) fn render_fungi_flowers(
     let mut next_index = 0usize;
     for_each_effect_tile(context, |context, world_tile, _strength| {
         let view_tile = context.view_tile(world_tile);
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
         let frames = &mut *context.frames;
         let rng = &mut *context.rng;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
         let effect = context.effect;
         let layer_mode = effect.layer.unwrap_or(EffectLayerMode::First);
@@ -48,7 +48,7 @@ pub(in crate::render::stages::effect_stage) fn render_fungi_flowers(
         let current_frame = frame_order
             .get(next_index)
             .copied()
-            .ok_or_else(|| anyhow::anyhow!("shuffled sprite order exhausted"))?;
+            .ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         let mut draw_frame =
             |depth: usize, frame: u8, flip: bool, point: Vec2| -> Result<()> {
@@ -64,9 +64,7 @@ pub(in crate::render::stages::effect_stage) fn render_fungi_flowers(
                     r: frame as i32 * 160 + 1,
                     b: 160,
                 };
-                let source = level_on_render
-                    .load_member("fungiFlowersGraf")
-                    .ok_or_else(|| anyhow::anyhow!("fungiFlowersGraf asset missing"))?;
+                let source = context.assets.load_member("fungiFlowersGraf");
                 if flip {
                     frames.paint_layer_quad_transparent(
                         depth,

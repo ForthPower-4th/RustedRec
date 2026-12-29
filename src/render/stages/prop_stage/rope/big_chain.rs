@@ -30,10 +30,8 @@ pub(super) fn draw(
     );
     let highlight = geometry::shift_quad(draw_box, Vec2::new(-2.0, -2.0));
 
-    let Some(image) = ctx.level_on_render.load_member("bigChainGraf") else {
-        return;
-    };
-    let highlight_image = ctx.level_on_render.load_member("bigChainGrafHighLight");
+    let image = ctx.assets.load_member("bigChainGraf");
+    let highlight_image = ctx.assets.load_member_opt("bigChainGrafHighLight");
     let thick_sprite_width = 40;
     let thin_sprite_width = 14;
 

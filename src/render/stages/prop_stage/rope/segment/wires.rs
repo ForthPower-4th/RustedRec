@@ -18,7 +18,7 @@ fn draw_gradient_wire(
     last_perp: Vec2,
     camera: Vec2,
 ) -> bool {
-    let Some(image) = ctx.level_on_render.load_member(image_name) else {
+    let Some(image) = ctx.assets.load_member_opt(image_name) else {
         return false;
     };
     let quad = quad_points(
@@ -43,7 +43,7 @@ fn draw_gradient_wire(
         source,
         None,
     );
-    if let Some(gradient) = ctx.level_on_render.load_member(gradient_name) {
+    if let Some(gradient) = ctx.assets.load_member_opt(gradient_name) {
         ctx.frames
             .paint_gradient_quad(true, dp, gradient.as_ref(), quad, source);
         ctx.frames
@@ -67,9 +67,7 @@ fn draw_tube_layers(
     last_perp: Vec2,
     camera: Vec2,
 ) {
-    let Some(image) = ctx.level_on_render.load_member(image_name) else {
-        return;
-    };
+    let image = ctx.assets.load_member(image_name);
     let quad = quad_points(
         [
             pos - perp * width,
@@ -109,9 +107,9 @@ fn draw_fuel_hose(
     pos: Vec2,
     camera: Vec2,
 ) {
-    if let Some(image) = ctx.level_on_render.load_member("fuelHoseGraf") {
+    if let Some(image) = ctx.assets.load_member_opt("fuelHoseGraf") {
         let color = colorize
-            .then(|| ctx.level_on_render.load_member("fuelHoseCol"))
+            .then(|| ctx.assets.load_member_opt("fuelHoseCol"))
             .flatten();
         for a in 1..=5 {
             if dp + a <= 30 {
@@ -142,7 +140,7 @@ fn draw_fuel_hose(
             }
         }
     }
-    if let Some(joint) = ctx.level_on_render.load_member("fuelHoseJoint") {
+    if let Some(joint) = ctx.assets.load_member_opt("fuelHoseJoint") {
         let joint_quad = quad_points(
             [
                 pos + Vec2::new(-joint_size, -joint_size),
@@ -189,7 +187,7 @@ pub(super) fn draw(
     match name {
         "wire" | "zero-g wire" => {
             let width = thickness / 2.0;
-            if let Some(pixel) = ctx.level_on_render.load_member("pxl") {
+            if let Some(pixel) = ctx.assets.load_member_opt("pxl") {
                 let quad = quad_points(
                     [
                         pos - perp * width,
@@ -299,7 +297,7 @@ pub(super) fn draw(
             draw_fuel_hose(ctx, dp, quad, colorize, joint_size, pos, camera);
         }
         "broken fuel hose" => {
-            if let Some(image) = ctx.level_on_render.load_member("ridgedTubeGraf") {
+            if let Some(image) = ctx.assets.load_member_opt("ridgedTubeGraf") {
                 let dr = geometry::move_to_point(pos, last_pos, 1.0);
                 let dst = pos.distance(last_pos);
                 for b in 0..3 {

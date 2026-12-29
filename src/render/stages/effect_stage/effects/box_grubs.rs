@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -16,20 +16,12 @@ pub(in crate::render::stages::effect_stage) fn render_box_grubs(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow!("blob asset missing"))?;
-    let grub1 = context
-        .load_asset("BoxGrubGraf1")
-        .ok_or_else(|| anyhow!("BoxGrubGraf1 asset missing"))?;
-    let grub2 = context
-        .load_asset("BoxGrubGraf2")
-        .ok_or_else(|| anyhow!("BoxGrubGraf2 asset missing"))?;
+    let blob = context.assets.load_member("blob");
+    let grub1 = context.assets.load_member("BoxGrubGraf1");
+    let grub2 = context.assets.load_member("BoxGrubGraf2");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("BoxGrubGrad2")
-                .ok_or_else(|| anyhow!("BoxGrubGrad2 asset missing"))?,
+            context.assets.load_member("BoxGrubGrad2"),
         )
     } else {
         None

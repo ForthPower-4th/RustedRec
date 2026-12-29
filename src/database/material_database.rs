@@ -365,9 +365,6 @@ impl MaterialDatabase {
         self.categories.get(material.category_index)
     }
 
-    pub fn materials_in(&self, category: &MaterialCategory) -> impl Iterator<Item = &MaterialInfo> {
-        category.materials.iter().filter_map(|id| self.get(*id))
-    }
 }
 
 fn builtin_render_type(name: &str) -> RenderType {

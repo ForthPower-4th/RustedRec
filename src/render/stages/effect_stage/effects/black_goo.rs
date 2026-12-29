@@ -25,12 +25,10 @@ pub(super) fn render_goo(
     context: &mut EffectContext<'_>,
     include_active_tiles: bool,
 ) -> Result<BlackGooMask> {
-    let level = context.level_on_render.level;
+    let level = context.level;
     let effect = context.effect;
     let view_origin = context.view_tile_origin;
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow::anyhow!("blob asset missing"))?;
+    let blob = context.assets.load_member("blob");
 
     let mut green_instances = Vec::new();
     let mut red_instances = Vec::new();

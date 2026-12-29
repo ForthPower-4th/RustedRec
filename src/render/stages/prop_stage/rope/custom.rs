@@ -16,7 +16,7 @@ pub(super) fn draw(
     item: &PropDrawItem<'_>,
     points: &[Vec2],
 ) -> Result<()> {
-    let Some(image) = ctx.level_on_render.load_prop_asset(init) else {
+    let Some(image) = ctx.assets.load_prop_asset_opt(init) else {
         return Ok(());
     };
     let camera = geometry::tile_origin(ctx.camera_tile_pos);

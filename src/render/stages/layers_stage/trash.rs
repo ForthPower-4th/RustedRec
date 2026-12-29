@@ -25,7 +25,7 @@ pub(super) fn draw_large_trash_type_tile(
     trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(crate::render::seed::for_cell(
         level.tile_seed as u32,
@@ -127,7 +127,7 @@ pub(super) fn generate_trash_props(
     pool: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
-    _assets: &mut AssetStore
+    _assets: &AssetStore
 ) {
     // C# evaluates the `for` condition on every iteration, so `random(2)` is
     // consumed once per check, including the final failing check.

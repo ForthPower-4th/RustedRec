@@ -19,23 +19,17 @@ pub(in crate::render::stages::effect_stage) fn render_spinets(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
-    let spinets_graf = context
-        .load_asset("spinetsGraf")
-        .ok_or_else(|| anyhow::anyhow!("spinetsGraf asset missing"))?;
+    let spinets_graf = context.assets.load_member("spinetsGraf");
     let spinets_grad = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("spinetsGrad")
-                .ok_or_else(|| anyhow::anyhow!("spinetsGrad asset missing"))?,
+            context.assets.load_member("spinetsGrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None
@@ -45,7 +39,7 @@ pub(in crate::render::stages::effect_stage) fn render_spinets(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let effect = tile_context.effect;
         let origin = tile_context.view_tile_origin;

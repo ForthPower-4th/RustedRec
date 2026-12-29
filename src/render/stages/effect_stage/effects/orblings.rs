@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -18,12 +18,8 @@ pub(in crate::render::stages::effect_stage) fn render_orblings(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow!("blob asset missing"))?;
-    let soft_brush = context
-        .load_asset("softBrush1")
-        .ok_or_else(|| anyhow!("softBrush1 asset missing"))?;
+    let blob = context.assets.load_member("blob");
+    let soft_brush = context.assets.load_member("softBrush1");
 
     let restrict_f = |value: f32, low: f32, high: f32| {
         if value < low {
@@ -47,8 +43,8 @@ pub(in crate::render::stages::effect_stage) fn render_orblings(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
-        let level_on_render = tile_context.level_on_render;
+        let level = tile_context.level;
+        let _level_on_render = tile_context.level;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
         let lsls = layer_mode.layer_indices();
@@ -109,9 +105,7 @@ pub(in crate::render::stages::effect_stage) fn render_orblings(
             if t == 1 {
                 let pt = points[t - 1];
                 if rng.random(15) == 1 {
-                    let orb = level_on_render
-                        .load_member("orblingGraf")
-                        .ok_or_else(|| anyhow!("orblingGraf asset missing"))?;
+                    let orb = tile_context.assets.load_member("orblingGraf");
                     let rect = LRect::from_points(
                         pt - Vec2::new(5.0, 7.0),
                         pt + Vec2::new(5.0, 7.0),

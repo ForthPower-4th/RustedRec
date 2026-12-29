@@ -11,9 +11,7 @@ pub(in crate::render::stages::effect_stage) fn render_roughen(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let roughen_texture = context
-        .load_asset("roughenTexture")
-        .ok_or_else(|| anyhow::anyhow!("roughenTexture asset missing"))?;
+    let roughen_texture = context.assets.load_member("roughenTexture");
     let green = ColorRGB::new(0, 255, 0);
 
     for_each_effect_tile(context, |context, world_tile, strength| {

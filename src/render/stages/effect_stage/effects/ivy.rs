@@ -38,29 +38,14 @@ pub(in crate::render::stages::effect_stage) fn render_ivy(
 
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let view_origin = tile_context.view_tile_origin;
         let solid_matrix = tile_context.solid_matrix;
-        let pxl = tile_context
-            .level_on_render
-            .load_member("pxl")
-            .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
-        let ivy_leaf = tile_context
-            .level_on_render
-            .load_member("IvyLeafGraf")
-            .ok_or_else(|| anyhow::anyhow!("IvyLeafGraf asset missing"))?;
-        let ivy_med = tile_context
-            .level_on_render
-            .load_member("IvyLeafGradMed")
-            .ok_or_else(|| anyhow::anyhow!("IvyLeafGradMed asset missing"))?;
-        let ivy_low = tile_context
-            .level_on_render
-            .load_member("IvyLeafGradLow")
-            .ok_or_else(|| anyhow::anyhow!("IvyLeafGradLow asset missing"))?;
-        let fruit = tile_context
-            .level_on_render
-            .load_member("IvyFruit")
-            .ok_or_else(|| anyhow::anyhow!("IvyFruit asset missing"))?;
+        let pxl = tile_context.assets.load_member("pxl");
+        let ivy_leaf = tile_context.assets.load_member("IvyLeafGraf");
+        let ivy_med = tile_context.assets.load_member("IvyLeafGradMed");
+        let ivy_low = tile_context.assets.load_member("IvyLeafGradLow");
+        let fruit = tile_context.assets.load_member("IvyFruit");
         let leaf_rect = ivy_leaf.rect();
         let fruit_rect = fruit.rect();
         let frames = &mut *tile_context.frames;

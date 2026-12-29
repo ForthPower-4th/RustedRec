@@ -1,8 +1,9 @@
+use std::sync::Arc;
 use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{rotate_to_quad, tile_center};
-use crate::image_util::{ColorRGB, LRect};
+use crate::image_util::{ColorRGB, ImageRGB, LRect};
 use crate::level::GeoType;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::effect_stage::effect_parameter_enum::EffectParams;
@@ -22,27 +23,25 @@ pub(in crate::render::stages::effect_stage) fn render_clovers(
 
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
-        let roots = (1..=6)
+        let roots:Vec<Arc<ImageRGB>> = (1..=6)
             .map(|i| {
                 tile_context
-                    .level_on_render
+                    .assets
                     .load_member(&format!("CloverRoot{i}"))
             })
-            .collect::<Option<Vec<_>>>()
-            .ok_or_else(|| anyhow::anyhow!("CloverRoot asset missing"))?;
-        let root_grads = (1..=6)
+            .collect();
+        let root_grads:Vec<Arc<ImageRGB>> = (1..=6)
             .map(|i| {
                 tile_context
-                    .level_on_render
+                    .assets
                     .load_member(&format!("CloverRoot{i}G"))
             })
-            .collect::<Option<Vec<_>>>()
-            .ok_or_else(|| anyhow::anyhow!("CloverRoot gradient asset missing"))?;
+            .collect();
 
         {
             let frames = &mut *tile_context.frames;
             let rng = &mut *tile_context.rng;
-            let level = tile_context.level_on_render.level;
+            let level = tile_context.level;
             let middle = tile_center(view_tile);
             let root_rect = roots[0].rect();
 
@@ -123,21 +122,17 @@ pub(in crate::render::stages::effect_stage) fn render_clovers(
         }
 
         let leaf3 = tile_context
-            .level_on_render
-            .load_member("3LCloverGraf")
-            .ok_or_else(|| anyhow::anyhow!("3LCloverGraf asset missing"))?;
+            .assets
+            .load_member("3LCloverGraf");
         let leaf3_grad = tile_context
-            .level_on_render
-            .load_member("3LCloverGrad")
-            .ok_or_else(|| anyhow::anyhow!("3LCloverGrad asset missing"))?;
+            .assets
+            .load_member("3LCloverGrad");
         let leaf4 = tile_context
-            .level_on_render
-            .load_member("4LCloverGraf")
-            .ok_or_else(|| anyhow::anyhow!("4LCloverGraf asset missing"))?;
+            .assets
+            .load_member("4LCloverGraf");
         let leaf4_grad = tile_context
-            .level_on_render
-            .load_member("4LCloverGrad")
-            .ok_or_else(|| anyhow::anyhow!("4LCloverGrad asset missing"))?;
+            .assets
+            .load_member("4LCloverGrad");
 
         for_each_standard_erosion_point(
             tile_context,

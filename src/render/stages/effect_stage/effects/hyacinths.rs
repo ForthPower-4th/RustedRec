@@ -16,14 +16,14 @@ pub(in crate::render::stages::effect_stage) fn render_hyacinths(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             5.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 let rnd = rng.random(15);
                 let rect = LRect::from_point_offset(point, -10, -77, 10, 3);
                 let _flip = rng.random(2);
@@ -41,9 +41,7 @@ pub(in crate::render::stages::effect_stage) fn render_hyacinths(
                     rect.b as f32,
                     angle,
                 );
-                let source = level_on_render
-                    .load_member("hyacinthGraf")
-                    .ok_or_else(|| anyhow::anyhow!("hyacinthGraf asset missing"))?;
+                let source = assets.load_member("hyacinthGraf");
                 frames.paint_layer_quad(
                     depth,
                     source.as_ref(),
@@ -52,9 +50,7 @@ pub(in crate::render::stages::effect_stage) fn render_hyacinths(
                     Some(color),
                 );
                 if gradient_layer < 2 {
-                    let gradient = level_on_render
-                        .load_member("hyacinthGrad")
-                        .ok_or_else(|| anyhow::anyhow!("hyacinthGrad asset missing"))?;
+                    let gradient = assets.load_member("hyacinthGrad");
                     frames.paint_effect_color_quad(
                         gradient_layer == 0,
                         depth,

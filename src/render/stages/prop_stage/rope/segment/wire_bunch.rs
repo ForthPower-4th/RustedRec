@@ -132,7 +132,7 @@ fn draw_wire_bunch(
     state.last_pos = pos;
     state.last_dir = dir;
 
-    if let Some(image) = ctx.level_on_render.load_member(if name == "wire bunch" {
+    if let Some(image) = ctx.assets.load_member_opt(if name == "wire bunch" {
         "wireBunchGraf"
     } else {
         "wireBunchGraf2"
@@ -198,9 +198,7 @@ fn draw_bezier_wire(
     let mut last_dir = start_dir;
     let mut last_pos = a - start_dir;
     let mut last_perp = geometry::give_dir_for_90_degr_to_line(last_pos, a);
-    let Some(image) = ctx.level_on_render.load_member("thickWireGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("thickWireGraf");
     for i in 1..=repeats {
         let f = i as f32 / repeats as f32;
         let pos = geometry::bezier(a, a_handle, b, b_handle, f);

@@ -142,7 +142,7 @@ fn draw_texture(
     layer: usize,
     items: &[DrawItem],
     info: &MaterialInfo,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> bool {
     let Some(texture) = &info.texture else {
         return false;
@@ -240,7 +240,7 @@ fn draw_block(
     info: &MaterialInfo,
     block: &MaterialTexture,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> bool {
     if !assets.has_member(&info.name) {
         return false;
@@ -403,7 +403,7 @@ fn draw_slopes(
     info: &MaterialInfo,
     slope: &MaterialTexture,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> bool {
     let name = format!("{}Slopes", info.name);
     if !assets.has_member(&name) {
@@ -497,7 +497,7 @@ fn draw_floor(
     info: &MaterialInfo,
     floor: &MaterialTexture,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> bool {
     let name = format!("{}Floor", info.name);
     if !assets.has_member(&name) {
@@ -567,7 +567,7 @@ pub(super) fn draw_unified(
     info: &MaterialInfo,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> anyhow::Result<bool> {
     if let Some(pattern) = &info.pattern {
         draw_pattern(
@@ -617,7 +617,7 @@ fn draw_pattern(
     pattern: &MaterialPattern,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> anyhow::Result<()> {
     let width = level.get_width();
     let height = level.get_height();
@@ -928,7 +928,7 @@ fn draw_pattern_tile(
     camera_tile_pos: IVec2,
     occupy: &[IVec2],
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> anyhow::Result<()> {
     let depth = pattern_depth_offset(level, layer, tile_pos, occupy)
         + pattern_chaos_offset(level, layer, tile_pos, rng);

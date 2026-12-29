@@ -19,7 +19,7 @@ pub(super) fn for_each_effect_tile(
 ) -> Result<()> {
     let effect = context.effect;
     let view_tile_origin = context.view_tile_origin;
-    let level = context.level_on_render.level;
+    let level = context.level;
 
     if effect.init.cross_screen {
         let size = level.level_size_tiles();
@@ -71,10 +71,11 @@ fn visit_strength(
     let mut tile_context = EffectContext {
         frames: &mut *context.frames,
         rng: &mut tile_rng,
-        level_on_render: context.level_on_render,
+        level: context.level,
         solid_matrix: context.solid_matrix,
         effect: context.effect,
         view_tile_origin: context.view_tile_origin,
+        assets: & *context.assets,
     };
     visit(&mut tile_context, world_tile, strength)
 }

@@ -33,26 +33,18 @@ pub(in crate::render::stages::effect_stage) fn render_little_flowers(
         EffectLayerMode::FirstAndSecond => (0, 16),
         EffectLayerMode::SecondAndThird => (10, 29),
     };
-    let flower2 = context
-        .load_asset("flowerGraf2")
-        .ok_or_else(|| anyhow::anyhow!("flowerGraf2 asset missing"))?;
-    let flower1 = context
-        .load_asset("flowerGraf1")
-        .ok_or_else(|| anyhow::anyhow!("flowerGraf1 asset missing"))?;
+    let flower2 = context.assets.load_member("flowerGraf2");
+    let flower1 = context.assets.load_member("flowerGraf1");
     let grad2 = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("flowerGrad2")
-                .ok_or_else(|| anyhow::anyhow!("flowerGrad2 asset missing"))?,
+            context.assets.load_member("flowerGrad2"),
         )
     } else {
         None
     };
     let grad1 = if detail_gradient_layer < 2 {
         Some(
-            context
-                .load_asset("flowerGrad1")
-                .ok_or_else(|| anyhow::anyhow!("flowerGrad1 asset missing"))?,
+            context.assets.load_member("flowerGrad1"),
         )
     } else {
         None

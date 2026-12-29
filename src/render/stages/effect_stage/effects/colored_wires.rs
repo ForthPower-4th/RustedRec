@@ -29,7 +29,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_wires(
 
     // Recover the camera being rendered from its tile origin. The effect
     // context does not expose the camera index directly.
-    let cameras = context.level_on_render.level.get_cameras();
+    let cameras = context.level.get_cameras();
     let camera_pixels: Vec<Vec2> = cameras
         .iter()
         .map(|camera| camera.position * 20.0)
@@ -76,7 +76,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_wires(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;

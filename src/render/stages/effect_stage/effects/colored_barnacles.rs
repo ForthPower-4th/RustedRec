@@ -20,15 +20,9 @@ pub(in crate::render::stages::effect_stage) fn render_colored_barnacles(
     let color_layer = plant_color.gradient_layer();
     let color_ind = plant_color.rgb();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let rust_dot = context
-        .load_asset("rustDot")
-        .ok_or_else(|| anyhow::anyhow!("rustDot asset missing"))?;
-    let barnacle1 = context
-        .load_asset("barnacle1")
-        .ok_or_else(|| anyhow::anyhow!("barnacle1 asset missing"))?;
-    let barnacle2 = context
-        .load_asset("barnacle2")
-        .ok_or_else(|| anyhow::anyhow!("barnacle2 asset missing"))?;
+    let rust_dot = context.assets.load_member("rustDot");
+    let barnacle1 = context.assets.load_member("barnacle1");
+    let barnacle2 = context.assets.load_member("barnacle2");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

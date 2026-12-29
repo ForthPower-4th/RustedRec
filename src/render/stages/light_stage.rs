@@ -118,7 +118,7 @@ impl LightStage {
         )
     }
 
-    fn prepare_layers(&mut self, level: &Level, assets: &mut AssetStore) -> Result<()> {
+    fn prepare_layers(&mut self, level: &Level, assets: &AssetStore) -> Result<()> {
         let mut rng = Rng::new();
         rng.set_seed(level.tile_seed as u32);
 
@@ -137,12 +137,17 @@ impl LightStage {
 
     /// Production entry point. Returns the `FinalizeStage` consumed by the
     /// existing finalizer.
-    pub fn render_light(self, level: &Level, assets: &mut AssetStore) -> FinalizeStage {
+    pub fn render_light(self, level: &Level, assets: &AssetStore) -> Result<FinalizeStage> {
         self.render_light_gpu(level, assets)
-            .unwrap_or_else(|error| panic!("LightStage failed: {error:#}"))
     }
 
-    fn render_light_gpu(mut self, level: &Level, assets: &mut AssetStore) -> Result<FinalizeStage> {
+    /// No-sunlight path. The decision belongs to the top-level renderer; this
+    /// stage only resolves the visible layer on CPU.
+    pub fn skip_light(self, level: &Level, assets: &AssetStore) -> Result<FinalizeStage> {
+        finalize_without_light(self, level, assets)
+    }
+
+    fn render_light_gpu(mut self, level: &Level, assets: &AssetStore) -> Result<FinalizeStage> {
         self.prepare_layers(level, assets)?;
 
         let ctx = RayTraceContext::new(&self, level);
@@ -196,7 +201,7 @@ impl LightStage {
 pub(crate) fn finalize_without_light(
     mut stage: LightStage,
     level: &Level,
-    assets: &mut AssetStore,
+    assets: &AssetStore,
 ) -> Result<FinalizeStage> {
     stage.prepare_layers(level, assets)?;
     let ctx = RayTraceContext::new(&stage, level);
@@ -526,7 +531,7 @@ fn draw_hive_grass(
     camera_tile_pos: IVec2,
     rng: &mut Rng,
     layers: &mut LayerFrames,
-    assets: &mut AssetStore,
+    assets: &AssetStore,
 ) {
     let width = level.get_width();
     let height = level.get_height();

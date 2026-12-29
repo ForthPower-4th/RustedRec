@@ -18,20 +18,14 @@ pub(in crate::render::stages::effect_stage) fn render_smoke_weeds(
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
-    let stem = context
-        .load_asset("smokeWeedStem")
-        .ok_or_else(|| anyhow::anyhow!("smokeWeedStem asset missing"))?;
-    let dangle = context
-        .load_asset("SmokeWeedDangle")
-        .ok_or_else(|| anyhow::anyhow!("SmokeWeedDangle asset missing"))?;
-    let flower = context
-        .load_asset("SmokeWeedFlowerGraf")
-        .ok_or_else(|| anyhow::anyhow!("SmokeWeedFlowerGraf asset missing"))?;
+    let stem = context.assets.load_member("smokeWeedStem");
+    let dangle = context.assets.load_member("SmokeWeedDangle");
+    let flower = context.assets.load_member("SmokeWeedFlowerGraf");
 
     for_each_effect_tile(context, |context, world_tile, _strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let rng = &mut *context.rng;
 
         let lr = match layer_mode {

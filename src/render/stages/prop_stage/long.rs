@@ -35,9 +35,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()>
 }
 
 fn draw_normal(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) -> Result<()> {
-    let Some(pixel) = ctx.level_on_render.load_member("pxl") else {
-        return Ok(());
-    };
+    let pixel = ctx.assets.load_member("pxl");
     let [q0, q1, q2, q3] = item.quad;
     let geom = LongGeometry {
         a: (q0 + q3) / 2.0,
@@ -80,9 +78,7 @@ fn draw_custom(
     item: &PropDrawItem<'_>,
     info: &CustomLongInfo,
 ) -> Result<()> {
-    let Some(image) = ctx.level_on_render.load_prop_asset(item.init) else {
-        return Ok(());
-    };
+    let image = ctx.assets.load_prop_asset(item.init);
     let [q0, q1, q2, q3] = item.quad;
     let a = (q0 + q3) / 2.0;
     let b = (q1 + q2) / 2.0;
@@ -283,12 +279,8 @@ fn cabinet_clamp(
     pixel: &ImageRGB,
     geom: &LongGeometry,
 ) {
-    let Some(mem) = ctx.level_on_render.load_member("clampSegmentGraf") else {
-        return;
-    };
-    let Some(bolt) = ctx.level_on_render.load_member("clampBoltGraf") else {
-        return;
-    };
+    let mem = ctx.assets.load_member("clampSegmentGraf");
+    let bolt = ctx.assets.load_member("clampBoltGraf");
     let width = mem.width as f32;
     let height = mem.height as f32;
     let total_segments = ((geom.dist / height) - 0.5).round() as i32;
@@ -359,9 +351,7 @@ fn cabinet_clamp(
 }
 
 fn stretched_pipe(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("stretchedPipeGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("stretchedPipeGraf");
     let count = crate::geometry::steps(geom.dist, 20.0);
     let degrees = look_at_point(geom.a, geom.b);
     let offset = ctx.rng.random(100) as f32 * 0.01;
@@ -385,9 +375,7 @@ fn stretched_pipe(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn stretched_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("stretchedWireGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("stretchedWireGraf");
     let count = crate::geometry::steps(geom.dist, 2.0);
     let degrees = look_at_point(geom.a, geom.b);
     let offset = ctx.rng.random(100) as f32 * 0.01;
@@ -411,9 +399,7 @@ fn stretched_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn long_barbed_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("barbedWireGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("barbedWireGraf");
     let count = crate::geometry::steps(geom.dist, 20.0);
     let degrees = look_at_point(geom.a, geom.b);
     let offset = ctx.rng.random(100) as f32 * 0.01;
@@ -437,9 +423,7 @@ fn long_barbed_wire(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongG
 }
 
 fn twisted_thread(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("twistedThreadGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("twistedThreadGraf");
     let count = crate::geometry::steps(geom.dist, 8.0);
     let degrees = look_at_point(geom.a, geom.b);
     let offset = ctx.rng.random(100) as f32 * 0.01;
@@ -463,9 +447,7 @@ fn twisted_thread(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeo
 }
 
 fn thick_chain(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("bigChainSegment") else {
-        return;
-    };
+    let image = ctx.assets.load_member("bigChainSegment");
     let count = crate::geometry::steps(geom.dist, 12.0);
     let mut orientation = ctx.rng.random(2) - 1;
     let degrees = look_at_point(geom.a, geom.b);
@@ -513,12 +495,8 @@ fn drill_suspender(
     pixel: &ImageRGB,
     geom: &LongGeometry,
 ) {
-    let Some(clamp) = ctx.level_on_render.load_member("DrillSuspenderClamp") else {
-        return;
-    };
-    let Some(bolt) = ctx.level_on_render.load_member("DrillSuspenderBolt") else {
-        return;
-    };
+    let clamp = ctx.assets.load_member("DrillSuspenderClamp");
+    let bolt = ctx.assets.load_member("DrillSuspenderBolt");
     let green = ColorRGB::new(0, 255, 0);
     let third = geom.dist / 4.0;
     for q in 1..=2 {
@@ -661,9 +639,7 @@ fn drill_suspender(
 }
 
 fn drill(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
-    let Some(image) = ctx.level_on_render.load_member("DrillGraf") else {
-        return;
-    };
+    let image = ctx.assets.load_member("DrillGraf");
     let count = crate::geometry::steps(geom.dist, 20.0);
     let degrees = look_at_point(geom.a, geom.b);
     let offset = ctx.rng.random(100) as f32 * 0.01;
@@ -689,9 +665,7 @@ fn drill(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, geom: &LongGeometry) {
 }
 
 fn piston(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, pixel: &ImageRGB, geom: &LongGeometry) {
-    let Some(head) = ctx.level_on_render.load_member("pistonHead") else {
-        return;
-    };
+    let head = ctx.assets.load_member("pistonHead");
     let green = ColorRGB::new(0, 255, 0);
     let blue = ColorRGB::new(0, 0, 255);
     for d in 0..=2 {
@@ -798,7 +772,7 @@ fn layer_is_filled(ctx: &PropCtx<'_>, depth: i32, point: Vec2) -> bool {
 fn paint_moss(
     ctx: &mut PropCtx<'_>,
     image: &ImageRGB,
-    gradient: Option<&ImageRGB>,
+    gradient: &ImageRGB,
     effect: Option<bool>,
     depth: i32,
     quad: [Vec2; 4],
@@ -807,7 +781,7 @@ fn paint_moss(
     intensity: f32,
 ) {
     paint_image(ctx, depth, image, quad, source, Some(color));
-    if let (Some(is_a), Some(gradient)) = (effect, gradient) {
+    if let (Some(is_a), gradient) = (effect, gradient) {
         ctx.frames
             .paint_effect_color_quad(is_a, depth, gradient, quad, source, 0.5, intensity);
     }
@@ -819,10 +793,8 @@ fn moss_drop(
     geom: &LongGeometry,
     effect: Option<bool>,
 ) {
-    let Some(image) = ctx.level_on_render.load_member("MossDropGraf") else {
-        return;
-    };
-    let gradient = ctx.level_on_render.load_member("MossDropGrad");
+    let image = ctx.assets.load_member("MossDropGraf");
+    let gradient = ctx.assets.load_member("MossDropGrad");
     let dist = geom.dist / 8.0;
     let moss_width = dist.clamp(20.0, 30.0);
     let mut depth_offset = 0i32;
@@ -891,7 +863,7 @@ fn moss_drop(
                 paint_moss(
                     ctx,
                     image.as_ref(),
-                    gradient.as_deref(),
+                    gradient.as_ref(),
                     effect,
                     depth,
                     qd2,
@@ -910,10 +882,8 @@ fn moss_hang(
     geom: &LongGeometry,
     effect: Option<bool>,
 ) {
-    let Some(image) = ctx.level_on_render.load_member("MossDropGraf") else {
-        return;
-    };
-    let gradient = ctx.level_on_render.load_member("MossDropGrad");
+    let image = ctx.assets.load_member("MossDropGraf");
+    let gradient = ctx.assets.load_member("MossDropGrad");
     let dist = geom.dist / 20.0;
     let mut depth_offset = 0i32;
     let mut moss_length = lerp_f32(60.0, 120.0, ctx.rng.random(100) as f32 / 100.0);
@@ -988,7 +958,7 @@ fn moss_hang(
             paint_moss(
                 ctx,
                 image.as_ref(),
-                gradient.as_deref(),
+                gradient.as_ref(),
                 effect_letter,
                 target_depth,
                 quad,
@@ -1008,7 +978,7 @@ fn moss_hang(
                 paint_moss(
                     ctx,
                     image.as_ref(),
-                    gradient.as_deref(),
+                    gradient.as_ref(),
                     effect_letter,
                     (target_depth - 1).clamp(0, 29),
                     quad,
@@ -1030,7 +1000,7 @@ fn moss_hang(
                 paint_moss(
                     ctx,
                     image.as_ref(),
-                    gradient.as_deref(),
+                    gradient.as_ref(),
                     effect_letter,
                     (target_depth - 2).clamp(0, 29),
                     quad,

@@ -25,7 +25,7 @@ pub(in crate::render::stages::effect_stage) fn render_thunder_growers(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let effect = tile_context.effect;
         let d = match layer_mode {
@@ -53,17 +53,14 @@ pub(in crate::render::stages::effect_stage) fn render_thunder_growers(
             let mut searchbase = 50.0f32;
             let mut deferred: Vec<([Vec2; 4], LRect, f32)> = Vec::new();
             let source_bush = tile_context
-                .level_on_render
-                .load_member("thunderBushGraf")
-                .ok_or_else(|| anyhow::anyhow!("thunderBushGraf asset missing"))?;
+                .assets
+                .load_member("thunderBushGraf");
             let gradient_bush = tile_context
-                .level_on_render
-                .load_member("thunderBushGrad")
-                .ok_or_else(|| anyhow::anyhow!("thunderBushGrad asset missing"))?;
+                .assets
+                .load_member("thunderBushGrad");
             let soft_brush = tile_context
-                .level_on_render
-                .load_member("softBrush1")
-                .ok_or_else(|| anyhow::anyhow!("softBrush1 asset missing"))?;
+                .assets
+                .load_member("softBrush1");
 
             while pnt.y < 30000.0 {
                 let mut dir = 10.0 + rng.random(300) as f32;

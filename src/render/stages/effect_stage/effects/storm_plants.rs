@@ -16,14 +16,14 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
         let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
         let color = plant_color.rgb();
         let gradient_layer = plant_color.gradient_layer();
-        let level_on_render = context.level_on_render;
+        let _level_on_render = context.level;
 
         for_each_standard_plant_point(
             context,
             world_tile,
             strength,
             5.0,
-            |frames, rng, point, depth| {
+            |frames, rng, point, depth, assets| {
                 if (rng.random(300) as f32) > strength {
                     let add = (strength - 11.0) + rng.random(21) as f32;
                     let limit = lingo_integer((20.0 * add) * 0.01).clamp(1, 16);
@@ -43,9 +43,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                         r: rnd * 40 + 1,
                         b: 100,
                     };
-                    let source = level_on_render
-                        .load_member("StormPlantGraf")
-                        .ok_or_else(|| anyhow::anyhow!("StormPlantGraf asset missing"))?;
+                    let source = assets.load_member("StormPlantGraf");
 
                     if flip {
                         let quad = [
@@ -90,11 +88,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                             );
                         }
                         if gradient_layer < 2 {
-                            let gradient = level_on_render
-                                .load_member("StormPlantGrad")
-                                .ok_or_else(|| {
-                                    anyhow::anyhow!("StormPlantGrad asset missing")
-                                })?;
+                            let gradient = assets.load_member("StormPlantGrad");
                             frames.paint_effect_color_quad(
                                 gradient_layer == 0,
                                 depth,
@@ -146,11 +140,7 @@ pub(in crate::render::stages::effect_stage) fn render_storm_plants(
                             );
                         }
                         if gradient_layer < 2 {
-                            let gradient = level_on_render
-                                .load_member("StormPlantGrad")
-                                .ok_or_else(|| {
-                                    anyhow::anyhow!("StormPlantGrad asset missing")
-                                })?;
+                            let gradient = assets.load_member("StormPlantGrad");
                             copy_gradient_asset_rect(
                                 frames,
                                 gradient_layer,

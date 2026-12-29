@@ -30,7 +30,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
             EffectLayerMode::First => 0,
@@ -42,8 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
         let depth = layer * 10 + (rng.random(9) - 1) as usize;
         let frame = frame_order
             .get(list_pos)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("small springs frame order exhausted"))?;
+            .copied().ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         if level.cell_geo(world_tile, layer) == GeoType::Air {
             let flip = rng.random(2) == 2;
@@ -55,10 +54,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
                 r: frame as i32 * 80 + 1,
                 b: 180,
             };
-            let source = tile_context
-                .level_on_render
-                .load_member("smallSpringsGraf")
-                .ok_or_else(|| anyhow::anyhow!("smallSpringsGraf asset missing"))?;
+            let source = tile_context.assets.load_member("smallSpringsGraf");
             if flip {
                 frames.paint_layer_quad(
                     depth,
@@ -72,10 +68,7 @@ pub(in crate::render::stages::effect_stage) fn render_small_springs(
             }
 
             if gradient_layer < 2 {
-                let gradient = tile_context
-                    .level_on_render
-                    .load_member("smallSpringsGrad")
-                    .ok_or_else(|| anyhow::anyhow!("smallSpringsGrad asset missing"))?;
+                let gradient = tile_context.assets.load_member("smallSpringsGrad");
                 if flip {
                     frames.paint_root_effect_color_quad(
                         gradient_layer == 0,

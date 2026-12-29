@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -23,8 +23,8 @@ pub(in crate::render::stages::effect_stage) fn render_grape_roots(
     for_each_effect_tile(context, |tile_context, world_tile, strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
-        let level_on_render = tile_context.level_on_render;
+        let level = tile_context.level;
+        let _level_on_render = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
@@ -77,9 +77,7 @@ pub(in crate::render::stages::effect_stage) fn render_grape_roots(
                     if require_in_bounds {
                         quads.push(qd);
                     } else {
-                        let pxl = level_on_render
-                            .load_member("pxl")
-                            .ok_or_else(|| anyhow!("pxl asset missing"))?;
+                        let pxl = tile_context.assets.load_member("pxl");
                         frames.paint_layer_quad_opaque(
                             d as usize,
                             pxl.as_ref(),
@@ -102,9 +100,7 @@ pub(in crate::render::stages::effect_stage) fn render_grape_roots(
                 }
 
                 if require_in_bounds && !quads.is_empty() {
-                    let pxl = level_on_render
-                        .load_member("pxl")
-                        .ok_or_else(|| anyhow!("pxl asset missing"))?;
+                    let pxl = tile_context.assets.load_member("pxl");
                     for qdd in quads {
                         frames.paint_layer_quad_opaque(
                             d as usize,
@@ -117,14 +113,10 @@ pub(in crate::render::stages::effect_stage) fn render_grape_roots(
                 }
 
                 // The C# code fetches grapegraf unconditionally after the root loop.
-                let grapegraf = level_on_render
-                    .load_member("grapegraf")
-                    .ok_or_else(|| anyhow!("grapegraf asset missing"))?;
+                let grapegraf = tile_context.assets.load_member("grapegraf");
                 let grapegrad = if gradient_layer < 2 {
                     Some(
-                        level_on_render
-                            .load_member("grapegrad")
-                            .ok_or_else(|| anyhow!("grapegrad asset missing"))?,
+                        tile_context.assets.load_member("grapegrad"),
                     )
                 } else {
                     None

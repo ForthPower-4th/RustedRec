@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{bezier, lingo_integer, tile_center, IVec2, Vec2, LRect};
@@ -12,9 +12,7 @@ pub(in crate::render::stages::effect_stage) fn render_wire_bunches(
     _params: EffectParams,
 ) -> Result<()> {
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let blob = context
-        .load_asset("blob")
-        .ok_or_else(|| anyhow!("blob asset missing"))?;
+    let blob = context.assets.load_member("blob");
 
     let restrict_i = |value: i32, low: i32, high: i32| {
         if value < low {

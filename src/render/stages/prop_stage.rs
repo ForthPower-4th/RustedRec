@@ -14,7 +14,7 @@ use anyhow::Result;
 
 use crate::database::prop::{Prop, PropRenderTime, PropTypeInfo};
 use crate::database::prop_database::PropType;
-use crate::render::do_render::LevelOnRender;
+use crate::render::do_render::{AssetStore};
 use crate::render::rng::Rng;
 use crate::render::stages::structs::LayerFrames;
 use crate::geometry::IVec2;
@@ -24,11 +24,12 @@ pub(crate) use structs::GeneratedProp;
 use crate::geometry::quad_center;
 use geometry::{seed_for_prop, should_render};
 use structs::{PropCtx, PropDrawItem, RopeInstance, RopeState};
+use crate::level::Level;
 
 /// Shared prop-rendering engine used by both prop phases.
 pub(super) struct PropStage<'a> {
     frames: &'a mut LayerFrames,
-    level_on_render: &'a LevelOnRender<'a>,
+    level: &'a Level,
     camera_tile_pos: IVec2,
     rng: &'a mut Rng,
     rope_state: RopeState,
@@ -37,13 +38,13 @@ pub(super) struct PropStage<'a> {
 impl<'a> PropStage<'a> {
     pub(super) fn new(
         frames: &'a mut LayerFrames,
-        level_on_render: &'a LevelOnRender<'a>,
+        level: &'a Level,
         camera_tile_pos: IVec2,
         rng: &'a mut Rng,
     ) -> Self {
         Self {
             frames,
-            level_on_render,
+            level,
             camera_tile_pos,
             rng,
             // Known deviation: C# keeps altGrafLG across prop passes/cameras;
@@ -55,20 +56,20 @@ impl<'a> PropStage<'a> {
 
     /// Pre-effects prop entry point: generated trash props first, then placed
     /// props with `render_time == PreEffects`.
-    pub(super) fn pre(mut self, generated: &[GeneratedProp]) -> Result<()> {
-        self.render_phase(PropRenderTime::PreEffects, generated)
+    pub(super) fn pre(mut self, generated: &[GeneratedProp], assets:&AssetStore) -> Result<()> {
+        self.render_phase(PropRenderTime::PreEffects, generated, assets)
     }
 
     /// Post-effects prop entry point: only placed props with
     /// `render_time == PostEffects`.
-    pub(super) fn post(mut self) -> Result<()> {
-        self.render_phase(PropRenderTime::PostEffects, &[])
+    pub(super) fn post(mut self, assets: &AssetStore) -> Result<()> {
+        self.render_phase(PropRenderTime::PostEffects, &[], assets)
     }
 
-    fn render_phase(&mut self, phase: PropRenderTime, generated: &[GeneratedProp]) -> Result<()> {
+    fn render_phase(&mut self, phase: PropRenderTime, generated: &[GeneratedProp], assets: &AssetStore) -> Result<()> {
         let PropStage {
             frames,
-            level_on_render,
+            level,
             camera_tile_pos,
             rng,
             rope_state,
@@ -76,33 +77,35 @@ impl<'a> PropStage<'a> {
         if phase == PropRenderTime::PreEffects {
             render_trash_queue(
                 frames,
-                level_on_render,
+                level,
                 *camera_tile_pos,
                 rng,
                 rope_state,
                 generated,
+                assets
             )?;
         }
         render_placed_props(
             frames,
-            level_on_render,
+            level,
             *camera_tile_pos,
             rng,
             rope_state,
             phase,
+            assets
         )
     }
 }
 
 fn render_trash_queue(
     frames: &mut LayerFrames,
-    level_on_render: &LevelOnRender<'_>,
+    level: &Level,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
     rope_state: &mut RopeState,
     generated: &[GeneratedProp],
+    assets : &AssetStore
 ) -> Result<()> {
-    let level = level_on_render.level;
     for generated_prop in generated {
         if generated_prop.render_time != PropRenderTime::PreEffects {
             continue;
@@ -131,9 +134,9 @@ fn render_trash_queue(
             rng,
             rope_state,
             camera_tile_pos,
-            level_on_render,
             &item,
             seed,
+            assets
         )?;
     }
     Ok(())
@@ -141,13 +144,13 @@ fn render_trash_queue(
 
 fn render_placed_props(
     frames: &mut LayerFrames,
-    level_on_render: &LevelOnRender<'_>,
+    level: &Level,
     camera_tile_pos: IVec2,
     rng: &mut Rng,
     rope_state: &mut RopeState,
     phase: PropRenderTime,
+    assets: &AssetStore
 ) -> Result<()> {
-    let level = level_on_render.level;
     let mut props: Vec<&Prop> = level
         .props
         .iter()
@@ -190,9 +193,9 @@ fn render_placed_props(
             rng,
             rope_state,
             camera_tile_pos,
-            level_on_render,
             &item,
             seed,
+            assets
         )?;
     }
     Ok(())
@@ -203,9 +206,9 @@ fn render_one(
     rng: &mut Rng,
     rope_state: &mut RopeState,
     camera_tile_pos: IVec2,
-    level_on_render: &LevelOnRender<'_>,
     item: &PropDrawItem<'_>,
     seed: u32,
+    assets: &AssetStore,
 ) -> Result<()> {
     let mut scope = rng.scoped(seed);
     let mut ctx = PropCtx {
@@ -213,7 +216,7 @@ fn render_one(
         rng: &mut scope,
         camera_tile_pos,
         rope_state,
-        level_on_render,
+        assets,
     };
     dispatch(&mut ctx, item)
 }

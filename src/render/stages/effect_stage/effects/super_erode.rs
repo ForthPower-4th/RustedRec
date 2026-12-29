@@ -12,9 +12,7 @@ pub(in crate::render::stages::effect_stage) fn render_super_erode(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let mask = context
-        .load_asset("SuperErodeMask")
-        .ok_or_else(|| anyhow::anyhow!("SuperErodeMask asset missing"))?;
+    let mask = context.assets.load_member("SuperErodeMask");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

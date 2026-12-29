@@ -33,9 +33,7 @@ fn draw_pipe(
     camera: Vec2,
     spec: PipeSpec,
 ) {
-    let Some(image) = ctx.level_on_render.load_member(spec.image) else {
-        return;
-    };
+    let image = ctx.assets.load_member(spec.image);
     let quad = quad_points(
         [
             pos - perp * spec.width,

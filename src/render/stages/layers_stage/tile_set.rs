@@ -314,7 +314,7 @@ pub(super) fn draw_stained_glass(
     layer: usize,
     items: &[DrawItem],
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let tile_size = TILE_SIZE as i32;
     let dp = layer * 10;

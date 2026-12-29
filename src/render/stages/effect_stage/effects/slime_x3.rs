@@ -12,9 +12,8 @@ pub(in crate::render::stages::effect_stage) fn render_slime_x3(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let slime_always_affects_editor_decals = context
-        .level_on_render
-        .config_bool("Slime always affects editor decals");
+    let slime_always_affects_editor_decals =
+        context.config_bool("Slime always affects editor decals");
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let grad_af = context.effect.affect_gradient_and_decals.unwrap_or(false);
 

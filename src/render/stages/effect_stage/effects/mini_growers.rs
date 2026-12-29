@@ -16,16 +16,10 @@ pub(in crate::render::stages::effect_stage) fn render_mini_growers(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
     let (huge_mask, huge_mask_mask) = if gradient_layer < 2 {
-        let huge_mask = context
-            .load_asset("hugeFlowerMask")
-            .ok_or_else(|| anyhow::anyhow!("hugeFlowerMask asset missing"))?;
-        let huge_mask_mask = context
-            .load_asset("hugeFlowerMaskMask")
-            .ok_or_else(|| anyhow::anyhow!("hugeFlowerMaskMask asset missing"))?;
+        let huge_mask = context.assets.load_member("hugeFlowerMask");
+        let huge_mask_mask = context.assets.load_member("hugeFlowerMaskMask");
         (Some(huge_mask), Some(huge_mask_mask))
     } else {
         (None, None)
@@ -35,7 +29,7 @@ pub(in crate::render::stages::effect_stage) fn render_mini_growers(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let origin = tile_context.view_tile_origin;
 

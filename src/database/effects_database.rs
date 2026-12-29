@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, anyhow, bail};
@@ -122,20 +121,6 @@ impl CustomEffectConfig {
     }
 }
 
-pub(crate) struct LayerSettings {
-    pub default: EffectLayerMode,
-    pub available: Cow<'static, [EffectLayerMode]>,
-}
-
-impl LayerSettings {
-    fn all(default: EffectLayerMode) -> Self {
-        Self {
-            default,
-            available: Cow::Borrowed(EffectLayerMode::ALL),
-        }
-    }
-}
-
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, TryFromPrimitive, num_enum::Default)]
 pub(crate) enum PlantColor {
@@ -177,7 +162,7 @@ pub(crate) struct EffectInit {
     pub deprecated: bool,
 
     // `None`: `useLayers` is false, layer configuration is unsupported.
-    pub layer_settings: Option<LayerSettings>,
+    pub layer_settings: Option<EffectLayerMode>,
     pub support_3d: bool,
     // `None`: `usePlantColors` is false, plant colors are unsupported.
     pub default_plant_color: Option<PlantColor>,
@@ -240,13 +225,13 @@ impl EffectsDatabase {
         self.add_effect(EffectInit {
             name: "Slag".to_owned(),
             deprecated: true,
-            layer_settings: Some(LayerSettings::all(EffectLayerMode::All)),
+            layer_settings: Some(EffectLayerMode::All),
             ..Default::default()
         });
         self.add_effect(EffectInit {
             name: "Corruption No Eye".to_owned(),
             deprecated: true,
-            layer_settings: Some(LayerSettings::all(EffectLayerMode::All)),
+            layer_settings: Some(EffectLayerMode::All),
             ..Default::default()
         });
         self.add_effect(EffectInit {
@@ -254,7 +239,7 @@ impl EffectsDatabase {
             deprecated: true,
             binary: true,
             single: true,
-            layer_settings: Some(LayerSettings::all(EffectLayerMode::All)),
+            layer_settings: Some(EffectLayerMode::All),
             ..Default::default()
         });
         self.add_effect(EffectInit {
@@ -264,7 +249,7 @@ impl EffectsDatabase {
                 affect_open_areas: 0.05,
             },
             deprecated: true,
-            layer_settings: Some(LayerSettings::all(EffectLayerMode::All)),
+            layer_settings: Some(EffectLayerMode::All),
             ..Default::default()
         });
 
@@ -466,10 +451,7 @@ impl EffectInit {
             let default = available[default_index];
 
             return Ok(Self {
-                layer_settings: Some(LayerSettings {
-                    default,
-                    available: Cow::Owned(available),
-                }),
+                layer_settings: Some(default),
                 ..self
             });
         }
@@ -599,11 +581,11 @@ impl EffectInit {
 
         Ok(Self {
             default_plant_color: (pick_color == 1).then_some(PlantColor::Color2),
-            layer_settings: Some(LayerSettings::all(if individual {
+            layer_settings: Some(if individual {
                 EffectLayerMode::First
             } else {
                 EffectLayerMode::All
-            })),
+            }),
             binary: individual,
             single: individual,
             cross_screen: is_plant_type,

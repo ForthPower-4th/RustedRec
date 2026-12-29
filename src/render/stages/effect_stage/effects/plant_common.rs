@@ -4,6 +4,7 @@ use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::{IVec2, Vec2, tile_center};
 use crate::image_util::{ImageRGB, LRect};
 use crate::level::{GeoType, Level};
+use crate::render::do_render::AssetStore;
 use crate::render::rng::Rng;
 use crate::render::stages::effect_stage::context::EffectContext;
 use crate::render::stages::structs::LayerFrames;
@@ -15,14 +16,15 @@ pub(super) fn for_each_standard_plant_point(
     world_tile: IVec2,
     strength: f32,
     amount: f32,
-    mut visit: impl FnMut(&mut LayerFrames, &mut Rng, Vec2, usize) -> Result<()>,
+    mut visit: impl FnMut(&mut LayerFrames, &mut Rng, Vec2, usize, &AssetStore) -> Result<()>,
 ) -> Result<()> {
     let view_tile = context.view_tile(world_tile);
     let frames = &mut *context.frames;
     let rng = &mut *context.rng;
-    let level = context.level_on_render.level;
+    let level = context.level;
     let solid_matrix = context.solid_matrix;
     let effect = context.effect;
+    let assets = & *context.assets;
 
     let layer_mode = effect.layer.unwrap_or(EffectLayerMode::All);
     let count = (strength * 0.01 * amount).floor() as i32;
@@ -36,7 +38,7 @@ pub(super) fn for_each_standard_plant_point(
         for _ in 0..count {
             let point = give_ground_pos(level, view_tile, world_tile, *layer, rng);
             let depth = (rng.random(9) + (*layer as i32) * 10) as usize;
-            visit(frames, rng, point, depth)?;
+            visit(frames, rng, point, depth, assets)?;
         }
     }
     Ok(())

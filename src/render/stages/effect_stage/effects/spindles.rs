@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -17,9 +17,7 @@ pub(in crate::render::stages::effect_stage) fn render_spindles(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow!("pxl asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
 
     let restrict_i = |value: i32, low: i32, high: i32| {
         if value < low {
@@ -34,7 +32,7 @@ pub(in crate::render::stages::effect_stage) fn render_spindles(
     for_each_effect_tile(context, |tile_context, world_tile, _strength| {
         let view_tile = tile_context.view_tile(world_tile);
         let origin = tile_context.view_tile_origin;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;

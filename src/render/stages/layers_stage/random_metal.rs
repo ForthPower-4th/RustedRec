@@ -45,7 +45,7 @@ pub(super) fn draw(
     camera_tile_pos: IVec2,
     material: &str,
     rng: &mut Rng,
-    assets: &mut AssetStore,
+    assets: &AssetStore,
 ) -> Result<()> {
     let mut anchors: Vec<UVec2> = Vec::new();
     let mut tls_block: HashSet<UVec2> = HashSet::new();

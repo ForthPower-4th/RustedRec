@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -19,23 +19,17 @@ pub(in crate::render::stages::effect_stage) fn render_bubble_grower(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let source = context
-        .load_asset("bubblegrowergraf")
-        .context("bubblegrowergraf asset missing")?;
+    let source = context.assets.load_member("bubblegrowergraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("bubblegrowergrad")
-                .context("bubblegrowergrad asset missing")?,
+            context.assets.load_member("bubblegrowergrad"),
         )
     } else {
         None
     };
     let soft_brush = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("softBrush1")
-                .context("softBrush1 asset missing")?,
+            context.assets.load_member("softBrush1"),
         )
     } else {
         None
@@ -44,7 +38,7 @@ pub(in crate::render::stages::effect_stage) fn render_bubble_grower(
     for_each_effect_tile(context, |context, world_tile, strength| {
         let view_tile = context.view_tile(world_tile);
         let origin = context.view_tile_origin;
-        let level = context.level_on_render.level;
+        let level = context.level;
         let solid_matrix = context.solid_matrix;
         let effect = context.effect;
         let rng = &mut *context.rng;

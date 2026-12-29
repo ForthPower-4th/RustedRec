@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -17,14 +17,10 @@ pub(in crate::render::stages::effect_stage) fn render_club_moss(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let source = context
-        .load_asset("clubMossGraf")
-        .context("clubMossGraf asset missing")?;
+    let source = context.assets.load_member("clubMossGraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("clubMossGrad")
-                .context("clubMossGrad asset missing")?,
+            context.assets.load_member("clubMossGrad"),
         )
     } else {
         None

@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{IVec2, LRect, Vec2, grid_pos, lerp_f32, lingo_integer, tile_center};
@@ -15,14 +15,10 @@ pub(in crate::render::stages::effect_stage) fn render_moss_wall(
     let plant_color = context.effect.plant_color.unwrap_or(PlantColor::Color2);
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
-    let source = context
-        .load_asset("mossSideGraf")
-        .context("mossSideGraf asset missing")?;
+    let source = context.assets.load_member("mossSideGraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("mossSideGrad")
-                .context("mossSideGrad asset missing")?,
+            context.assets.load_member("mossSideGrad"),
         )
     } else {
         None

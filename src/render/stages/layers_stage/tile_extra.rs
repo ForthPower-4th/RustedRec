@@ -31,7 +31,7 @@ fn draw_at(
     pos: IVec2,
     tile: &'static Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     if pos.x < 0 || pos.y < 0 {
         return Ok(());
@@ -51,7 +51,7 @@ fn temple_floor(
     camera: IVec2,
     item: DrawItem,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let Some(tile_category) = tiles::category("Temple Stone") else {
         return Ok(());
@@ -112,7 +112,7 @@ fn big_western_sign(
     item: DrawItem,
     tag: &str,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let is_b = tag.eq_ignore_ascii_case("Big Western Sign B")
         || tag.eq_ignore_ascii_case("Big Western Sign Tilted B");
@@ -201,7 +201,7 @@ fn larger_sign(
     is_b: bool,
     is_station: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let source_name = if is_station {
         "largerSignsStation"
@@ -333,7 +333,7 @@ fn chain_holder(
     layer: usize,
     item: DrawItem,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let Some(end) = level.chain_data.get(&(item.ax, item.ay, layer)) else {
         return;
@@ -396,7 +396,7 @@ fn chain_holder(
     }
 }
 
-fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
+fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &AssetStore) {
     let dp = match layer {
         0 => 10,
         1 => 20,
@@ -423,7 +423,7 @@ fn fanblade(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rn
     }
 }
 
-fn sawblades(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
+fn sawblades(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &AssetStore) {
     let targets = match layer {
         0 => [0, 7],
         1 => [9, 17],
@@ -456,7 +456,7 @@ fn random_cords(
     item: DrawItem,
     tile: &Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 
 ) {
     let dp = match layer {
@@ -518,7 +518,7 @@ fn lumiaire(frames: &mut LayerFrames, layer: usize, item: DrawItem, vertical: bo
     }
 }
 
-fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem, assets: &mut AssetStore) {
+fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem, assets: &AssetStore) {
     let center = tile_center(Vec2::new(
         item.q as f32,
         item.c as f32,
@@ -542,7 +542,7 @@ fn station_lamp(frames: &mut LayerFrames, layer: usize, item: DrawItem, assets: 
     }
 }
 
-fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile, rng: &mut Rng, assets: &mut AssetStore) {
+fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile, rng: &mut Rng, assets: &AssetStore) {
     let big = tile.name.eq_ignore_ascii_case("Harvester B");
     let (letter, eye) = if big {
         ("B", Vec2::new(75.0, -126.0))
@@ -577,7 +577,7 @@ fn harvester(frames: &mut LayerFrames, layer: usize, item: DrawItem, tile: &Tile
     }
 }
 
-fn big_wheel(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &mut AssetStore) {
+fn big_wheel(frames: &mut LayerFrames, layer: usize, item: DrawItem, rng: &mut Rng, assets: &AssetStore) {
     let layers = match layer {
         0 => [0i32, 7],
         1 => [9, 17],
@@ -615,7 +615,7 @@ pub(super) fn draw(
     item: DrawItem,
     tile: &Tile,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     for tag in tile.tags.iter() {
         if tag.eq_ignore_ascii_case("Temple Floor") {

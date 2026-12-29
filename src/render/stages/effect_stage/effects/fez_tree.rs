@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::{EffectLayerMode, PlantColor};
 use crate::geometry::{
@@ -20,21 +20,15 @@ pub(in crate::render::stages::effect_stage) fn render_fez_tree(
     let color = plant_color.rgb();
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer;
-    let leaf = context
-        .load_asset("fezTreeGraf")
-        .ok_or_else(|| anyhow!("fezTreeGraf asset missing"))?;
+    let leaf = context.assets.load_member("fezTreeGraf");
     let gradient = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("fezTreeGrad")
-                .ok_or_else(|| anyhow!("fezTreeGrad asset missing"))?,
+            context.assets.load_member("fezTreeGrad"),
         )
     } else {
         None
     };
-    let lumpy = context
-        .load_asset("lumpyCircle")
-        .ok_or_else(|| anyhow!("lumpyCircle asset missing"))?;
+    let lumpy = context.assets.load_member("lumpyCircle");
     let green = ColorRGB::new(0, 255, 0);
 
     let random_range = |rng: &mut Rng, minimum: f32, maximum: f32| -> f32 {

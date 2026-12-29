@@ -19,7 +19,7 @@ pub(super) fn draw(
     items: &[super::DrawItem],
     camera_tile_pos: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut remaining: Vec<UVec2> = items
         .iter()

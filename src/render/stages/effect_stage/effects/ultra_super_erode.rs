@@ -12,9 +12,7 @@ pub(in crate::render::stages::effect_stage) fn render_ultra_super_erode(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let blob = context
-        .load_asset("Blob")
-        .ok_or_else(|| anyhow::anyhow!("Blob asset missing"))?;
+    let blob = context.assets.load_member("Blob");
 
     for_each_effect_tile(context, |context, world_tile, strength| {
         for_each_standard_erosion_point(

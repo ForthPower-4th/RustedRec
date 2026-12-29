@@ -18,14 +18,10 @@ pub(in crate::render::stages::effect_stage) fn render_root_plants(
     let gradient_layer = plant_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let require_in_bounds = context.effect.require_in_bounds.unwrap_or(false);
-    let pxl = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
+    let pxl = context.assets.load_member("pxl");
     let pxl_dr = if gradient_layer < 2 {
         Some(
-            context
-                .load_asset("pxlDR200")
-                .ok_or_else(|| anyhow::anyhow!("pxlDR200 asset missing"))?,
+            context.assets.load_member("pxlDR200"),
         )
     } else {
         None
@@ -35,7 +31,7 @@ pub(in crate::render::stages::effect_stage) fn render_root_plants(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let effect = tile_context.effect;
         let origin = tile_context.view_tile_origin;

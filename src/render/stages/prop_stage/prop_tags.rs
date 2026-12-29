@@ -24,9 +24,7 @@ pub(super) fn draw(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>) {
 }
 
 fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularSignKind) {
-    let Some(signs) = ctx.level_on_render.load_member("circularSigns") else {
-        return;
-    };
+    let signs = ctx.assets.load_member("circularSigns");
     let rnd = ctx.rng.random(14);
     let (mask_source, base_source) = (
         LRect {
@@ -99,9 +97,7 @@ fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularS
         Some(second),
     );
 
-    let Some(gradient) = ctx.level_on_render.load_member("circleSignGrad") else {
-        return;
-    };
+    let gradient = ctx.assets.load_member("circleSignGrad");
     let gradient_source = LRect {
         l: 0,
         t: 1,
@@ -133,9 +129,7 @@ fn circular_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, kind: CircularS
 }
 
 fn larger_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, is_b: bool) {
-    let Some(signs) = ctx.level_on_render.load_member("largerSigns") else {
-        return;
-    };
+    let signs = ctx.assets.load_member("largerSigns");
     let rnd = ctx.rng.random(14);
     let mut mask = ImageRGB::filled(86, 106, ColorRGB::WHITE);
     mask.paint(
@@ -211,9 +205,7 @@ fn larger_sign(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, is_b: bool) {
         }),
     );
 
-    let Some(base_gradient) = ctx.level_on_render.load_member("largeSignGrad") else {
-        return;
-    };
+    let base_gradient = ctx.assets.load_member("largeSignGrad");
     let mut gradient = base_gradient.as_ref().clone();
     for a in 0..=6 {
         for b in 0..=13 {

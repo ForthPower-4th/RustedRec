@@ -22,13 +22,11 @@ pub(in crate::render::stages::effect_stage) fn render_ring_chains(
     let color = effect_color.rgb();
     let gradient_layer = effect_color.gradient_layer();
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let ring_segment = context
-        .load_asset("ringChainSegment")
-        .ok_or_else(|| anyhow::anyhow!("ringChainSegment asset missing"))?;
+    let ring_segment = context.assets.load_member("ringChainSegment");
 
     // Recover the camera being rendered from its tile origin. The effect
     // context does not expose the camera index directly.
-    let cameras = context.level_on_render.level.get_cameras();
+    let cameras = context.level.get_cameras();
     let camera_pixels: Vec<Vec2> = cameras
         .iter()
         .map(|camera| camera.position * 20.0)
@@ -76,7 +74,7 @@ pub(in crate::render::stages::effect_stage) fn render_ring_chains(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let solid_matrix = tile_context.solid_matrix;
         let origin = tile_context.view_tile_origin;
 

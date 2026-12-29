@@ -31,7 +31,7 @@ pub(in crate::render::stages::effect_stage) fn render_assorted_trash(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
             EffectLayerMode::First => 0,
@@ -43,8 +43,7 @@ pub(in crate::render::stages::effect_stage) fn render_assorted_trash(
         let depth = layer * 10 + (rng.random(9) - 1) as usize;
         let frame = frame_order
             .get(list_pos)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("assorted trash frame order exhausted"))?;
+            .copied().ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         if level.cell_geo(world_tile, layer) == GeoType::Air {
             for _ in 0..3 {
@@ -58,10 +57,7 @@ pub(in crate::render::stages::effect_stage) fn render_assorted_trash(
                     r: frame as i32 * 50 + 1,
                     b: 50,
                 };
-                let source = tile_context
-                    .level_on_render
-                    .load_member("assortedTrash")
-                    .ok_or_else(|| anyhow::anyhow!("assortedTrash asset missing"))?;
+                let source = tile_context.assets.load_member("assortedTrash");
 
                 if gradient_layer >= 2 {
                     let random_color = match rng.random(3) {

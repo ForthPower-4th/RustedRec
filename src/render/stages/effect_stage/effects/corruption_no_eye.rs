@@ -11,9 +11,7 @@ pub(in crate::render::stages::effect_stage) fn render_corruption_no_eye(
     context: &mut EffectContext<'_>,
     _params: EffectParams,
 ) -> Result<()> {
-    let bulb = context
-        .load_asset("CNEBulb")
-        .ok_or_else(|| anyhow::anyhow!("CNEBulb asset missing"))?;
+    let bulb = context.assets.load_member("CNEBulb");
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
     let (dmin, dmax) = match layer_mode {
         EffectLayerMode::All => (0, 29),

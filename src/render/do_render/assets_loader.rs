@@ -257,7 +257,7 @@ impl AssetStore {
         loader().has_member(name)
     }
 
-    pub(crate) fn load_prop_asset(&self, prop: &PropInit) -> Option<Arc<ImageRGB>> {
+    pub(crate) fn load_prop_asset_opt(&self, prop: &PropInit) -> Option<Arc<ImageRGB>> {
         let key = format!("prop:{prop:p}");
         if let Some(image) = self
             .loaded
@@ -274,6 +274,11 @@ impl AssetStore {
             .expect("asset store poisoned")
             .insert(key, Arc::clone(&image));
         Some(image)
+    }
+
+    pub(crate) fn load_prop_asset(&self, prop: &PropInit) -> Arc<ImageRGB> {
+        self.load_prop_asset_opt(prop)
+            .unwrap_or_else(|| panic!("prop asset not found: {}", prop.name))
     }
 
     pub(crate) fn set_member_override(&self, name: &str, image: Arc<ImageRGB>) {

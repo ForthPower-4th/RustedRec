@@ -41,7 +41,7 @@ pub(super) fn draw_pipe_material(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     pipe::draw_pipe_type_tile(frames, level, layer, item, mat, material_fixes, rng, assets)
 }
@@ -64,7 +64,7 @@ pub(super) fn draw_rock_type(
     mat: &str,
     tr_bool: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -174,7 +174,7 @@ pub(super) fn draw_rough_rock(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -335,7 +335,7 @@ pub(super) fn draw_ridge(
     layer: usize,
     item: DrawItem,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -418,7 +418,7 @@ pub(super) fn draw_wv(
     layer: usize,
     item: DrawItem,
     mat: &str,
-    assets: &mut AssetStore
+    assets: &AssetStore
 
 ) {
     let cell = level.get_level_cell(layer, item.ax, item.ay);

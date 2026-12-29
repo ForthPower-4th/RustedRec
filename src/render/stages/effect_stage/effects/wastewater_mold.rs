@@ -31,14 +31,12 @@ pub(in crate::render::stages::effect_stage) fn render_wastewater_mold(
     } else {
         ("wastewaterMoldGraf", Some("wastewaterMoldGrad"))
     };
-    let source = context
-        .load_asset(source_name)
-        .ok_or_else(|| anyhow::anyhow!("{source_name} asset missing"))?;
+    let source = context.assets
+        .load_member(source_name);
     let gradient = if let Some(name) = gradient_name {
         Some(
-            context
-                .load_asset(name)
-                .ok_or_else(|| anyhow::anyhow!("{name} asset missing"))?,
+            context.assets
+                .load_member(name),
         )
     } else {
         None

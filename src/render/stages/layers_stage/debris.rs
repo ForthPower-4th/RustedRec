@@ -67,7 +67,7 @@ fn draw_dirt_clot(
     distance: i32,
     camera: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let sz_add = rng.random(distance + 1) - 1;
     let image = assets.load_member(&format!("rubbleGraf{var}"));
@@ -121,7 +121,7 @@ pub(super) fn draw_dirt(
     item: DrawItem,
     camera: IVec2,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -254,7 +254,7 @@ pub(super) fn draw_sandy(
     item: DrawItem,
     mat: &str,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -393,7 +393,7 @@ fn big_junk(
     center: Vec2,
     var: i32,
     angle: f32,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let image = assets.load_member("bigJunk");
     let source = LRect {
@@ -417,7 +417,7 @@ pub(super) fn draw_mega_trash(
     mega_trash_props: &[&'static PropInit],
     generated_props: &mut Vec<GeneratedProp>,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) -> Result<()> {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,

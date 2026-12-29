@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::database::effects_database::EffectLayerMode;
 use crate::geometry::Vec2;
@@ -15,19 +15,13 @@ pub(in crate::render::stages::effect_stage) fn render_barnacles(
 ) -> Result<()> {
     for_each_effect_tile(context, |context, world_tile, strength| {
         let rust_dot = Some(
-            context
-                .load_asset("rustDot")
-                .context("rustDot asset missing")?,
+            context.assets.load_member("rustDot"),
         );
         let barnacle1 = Some(
-            context
-                .load_asset("barnacle1")
-                .context("barnacle1 asset missing")?,
+            context.assets.load_member("barnacle1"),
         );
         let barnacle2 = Some(
-            context
-                .load_asset("barnacle2")
-                .context("barnacle2 asset missing")?,
+            context.assets.load_member("barnacle2"),
         );
         let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
         let grad_af = context.effect.affect_gradient_and_decals.unwrap_or(false);

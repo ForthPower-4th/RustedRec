@@ -43,7 +43,7 @@ pub(crate) struct FinalizeStage {
 
 impl FinalizeStage {
     /// Build the same final frames, then hand them to the existing color stage.
-    pub(crate) fn finalize(self, level: &Level, assets: &mut AssetStore) -> ColorsStage {
+    pub(crate) fn finalize(self, level: &Level, assets: &AssetStore) -> ColorsStage {
         let cols = RENDER_COLS * TILE_SIZE;
         let rows = RENDER_ROWS * TILE_SIZE;
         let margin = 150i32;

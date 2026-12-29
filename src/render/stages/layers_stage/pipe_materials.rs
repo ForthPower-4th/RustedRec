@@ -83,7 +83,7 @@ pub(super) fn draw_dense_pipes(
     mat: &str,
     material_fixes: bool,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,
@@ -245,7 +245,7 @@ pub(super) fn draw_random_pipes(
     item: DrawItem,
     mat: &str,
     rng: &mut Rng,
-    assets: &mut AssetStore
+    assets: &AssetStore
 ) {
     let mut scope = rng.scoped(seed::for_cell(
         level.tile_seed as u32,

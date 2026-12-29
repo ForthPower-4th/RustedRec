@@ -30,7 +30,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
             EffectLayerMode::First => 0,
@@ -42,8 +42,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
         let depth = layer * 10 + (rng.random(9) - 1) as usize;
         let frame = frame_order
             .get(list_pos)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("foliage frame order exhausted"))?;
+            .copied().ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         if level.cell_geo(world_tile, layer) == GeoType::Air {
             let flip = rng.random(2) == 2;
@@ -55,10 +54,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
                 r: frame as i32 * 160 + 1,
                 b: 360,
             };
-            let source = tile_context
-                .level_on_render
-                .load_member("foliageGraf3")
-                .ok_or_else(|| anyhow::anyhow!("foliageGraf3 asset missing"))?;
+            let source = tile_context.assets.load_member("foliageGraf3");
             if flip {
                 frames.paint_layer_quad(
                     depth,
@@ -72,10 +68,7 @@ pub(in crate::render::stages::effect_stage) fn render_foliage(
             }
 
             if gradient_layer < 2 {
-                let gradient = tile_context
-                    .level_on_render
-                    .load_member("foliageGrad3")
-                    .ok_or_else(|| anyhow::anyhow!("foliageGrad3 asset missing"))?;
+                let gradient = tile_context.assets.load_member("foliageGrad3");
                 if flip {
                     frames.paint_root_effect_color_quad(
                         gradient_layer == 0,

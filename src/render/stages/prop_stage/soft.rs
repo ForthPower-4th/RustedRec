@@ -61,9 +61,7 @@ fn draw_impl(ctx: &mut PropCtx<'_>, item: &PropDrawItem<'_>, mode: SoftMode) -> 
     let Some(info) = soft_info(item, mode) else {
         return Ok(());
     };
-    let Some(image) = ctx.level_on_render.load_prop_asset(item.init) else {
-        return Ok(());
-    };
+    let image = ctx.assets.load_prop_asset(item.init);
     let Some(source_rect) = source_rect(item, mode, image.as_ref()) else {
         return Ok(());
     };

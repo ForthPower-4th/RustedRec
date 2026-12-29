@@ -25,15 +25,13 @@ pub(in crate::render::stages::effect_stage) fn render_cobwebs(
         _ => (PlantColor::Dead, EffectColorIntensity::Medium),
     };
     let layer_mode = context.effect.layer.unwrap_or(EffectLayerMode::All);
-    let pixel = context
-        .load_asset("pxl")
-        .ok_or_else(|| anyhow::anyhow!("pxl asset missing"))?;
+    let pixel = context.assets.load_member("pxl");
 
     for_each_effect_tile(context, |tile_context, world_tile, _strength| {
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
         let solid_matrix = tile_context.solid_matrix;
-        let size = tile_context.level_on_render.level.level_size_tiles();
+        let size = tile_context.level.level_size_tiles();
         let camera_px = Vec2::new(
             tile_context.view_tile_origin.x as f32 * 20.0,
             tile_context.view_tile_origin.y as f32 * 20.0,

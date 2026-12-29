@@ -33,7 +33,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
         let view_tile = tile_context.view_tile(world_tile);
         let frames = &mut *tile_context.frames;
         let rng = &mut *tile_context.rng;
-        let level = tile_context.level_on_render.level;
+        let level = tile_context.level;
         let layer = match layer_mode {
             EffectLayerMode::All => (rng.random(3) - 1) as usize,
             EffectLayerMode::First => 0,
@@ -45,8 +45,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
         let depth = layer * 10 + (rng.random(9) - 1) as usize;
         let frame = frame_order
             .get(list_pos)
-            .copied()
-            .ok_or_else(|| anyhow::anyhow!("colored lighthouse frame order exhausted"))?;
+            .copied().ok_or_else(|| anyhow::anyhow!("frame order exhausted"))?;
 
         if level.cell_geo(world_tile, layer) == GeoType::Air {
             let flip = rng.random(2) == 2;
@@ -59,10 +58,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
                 r: frame as i32 * 80 + 1,
                 b: 180,
             };
-            let source = tile_context
-                .level_on_render
-                .load_member("lightHouseFlowersGraf2")
-                .ok_or_else(|| anyhow::anyhow!("lightHouseFlowersGraf2 asset missing"))?;
+            let source = tile_context.assets.load_member("lightHouseFlowersGraf2");
             if flip {
                 frames.paint_layer_quad(
                     depth,
@@ -74,10 +70,7 @@ pub(in crate::render::stages::effect_stage) fn render_colored_lighthouse_flowers
             } else {
                 frames.paint_layer(depth, source.as_ref(), source_rect, rect, Some(color));
             }
-            let gradient = tile_context
-                .level_on_render
-                .load_member("lightHouseFlowersGrad")
-                .ok_or_else(|| anyhow::anyhow!("lightHouseFlowersGrad asset missing"))?;
+            let gradient = tile_context.assets.load_member("lightHouseFlowersGrad");
             if flip {
                 frames.paint_root_effect_color_quad(
                     gradient_layer == 0,

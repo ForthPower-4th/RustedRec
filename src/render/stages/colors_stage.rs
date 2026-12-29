@@ -3,6 +3,7 @@ use crate::geometry::{FINAL_HEIGHT, FINAL_WIDTH};
 use crate::image_util::{Image1, Image8};
 use crate::image_util::{ColorRGB, ImageRGB, blend_channel};
 use crate::level::Level;
+use crate::render::level_text::build_level_text_into;
 
 pub struct ColorsStage {
     pub final_image: ImageRGB,
@@ -180,7 +181,7 @@ impl ColorsStage {
 }
 
 impl FinishedStage {
-    pub fn into_image(self) -> ImageRGB {
+    pub fn into_image_and_txt(self) -> ImageRGB {
         self.image
     }
 
@@ -188,10 +189,8 @@ impl FinishedStage {
         self,
         level: &Level,
         level_name: &str,
-        txt: &mut String,
-    ) -> ImageRGB {
-        crate::render::level_text::build_level_text_into(level, level_name, txt);
-        self.into_image()
+    ) -> (ImageRGB, String) {
+        (self.into_image_and_txt(),build_level_text_into(level, level_name))
     }
 }
 
